@@ -4,10 +4,10 @@ import { tautPemain } from '@/komponen/pemain';
 import { KartuRumor } from '@/komponen/rumor';
 import { Band, DaftarBerita } from '@/komponen/ui';
 import { tanpaKembar } from '@/lib/baca';
-import { ambilBeritaSemua, ambilIndeks } from '@/lib/data';
+import { ambilRadar } from '@/lib/data';
 import { jurnalisBerita, JURNALIS, kelompokJurnalis, liputan, type Jurnalis } from '@/lib/jurnalis';
 import { KLUB, KLUB_UTAMA, LIGA, namaKlub } from '@/lib/klub';
-import { kelasSuhu, SUHU, susunRadar, type Rumor } from '@/lib/radar';
+import { kelasSuhu, SUHU, type Rumor } from '@/lib/radar';
 
 export const metadata: Metadata = { title: 'Radar' };
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,7 @@ function DaftarJurnalis({ isi, jumlah }: { isi: Jurnalis[]; jumlah: Map<Jurnalis
 
 export default async function Radar({ searchParams }: { searchParams: Promise<{ liga?: string }> }) {
   const { liga } = await searchParams, l = typeof liga === 'string' && (Object.hasOwn(LIGA, liga) || liga === KLUB_UTAMA || liga === 'panas') ? liga : '';
-  const [b, { indeks }] = await Promise.all([ambilBeritaSemua(14), ambilIndeks()]), { rumor, lain } = susunRadar(b, indeks);
+  const { b, rumor, lain } = await ambilRadar();
   const jalan = rumor.filter((r) => r.bantah < 50), tetap = rumor.filter((r) => r.bantah >= 50), klub = (r: Rumor) => [r.p.k, ...r.ke];
   const isi = jalan.filter((r) => !l || (l === 'panas' ? r.suhu >= 60 : l === KLUB_UTAMA ? klub(r).includes(l) : klub(r).some((k) => KLUB[k].liga === l))), p1 = jalan[0], arah = p1 && (p1.ke[0] ? namaKlub(p1.ke[0]) : p1.keLain);
   const hwg = tanpaKembar(b.filter((x) => /\bhere we go\b/i.test(x.judul)), 6), luar = tanpaKembar(lain.filter((x) => !l || l === 'panas' || (l === KLUB_UTAMA ? x.klub.includes(l) : x.liga.includes(l))).sort((x, y) => y.tahap - x.tahap || y.terbit.localeCompare(x.terbit)), 16);

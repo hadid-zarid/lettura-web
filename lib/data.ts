@@ -2,16 +2,19 @@ import 'server-only';
 import { cache } from 'react';
 import type { Berita } from './baca';
 import type { Fpl } from './fpl';
+import { ingat } from './ingat';
 import { KOSONG, type DataLaga } from './laga';
 import type { PemainLiga } from './pemain';
 import { LIGA } from './klub';
+import { susunRadar } from './radar';
 import { buatIndeks, type Indeks } from './sebut';
 import { basis } from './supabase';
 
 export type BeritaDb = Berita & { id: number };
 export type Saring = { klub?: string; liga?: string[]; timnas?: boolean; cedera?: boolean; transfer?: boolean; hari?: number; n?: number };
 
-export async function ambilBerita(f: Saring = {}): Promise<BeritaDb[]> {
+export const ambilBerita = (f: Saring = {}): Promise<BeritaDb[]> => ingat(`berita:${JSON.stringify(f)}`, () => bacaBerita(f));
+async function bacaBerita(f: Saring): Promise<BeritaDb[]> {
   let q = basis().from('berita').select('id, tautan, judul, sumber, media, tier, bahasa, terbit, klub, liga, timnas, cedera, tahap, gambar')
     .gte('terbit', new Date(Date.now() - (f.hari ?? 7) * 864e5).toISOString());
   if (f.klub) q = q.contains('klub', [f.klub]);
@@ -27,14 +30,15 @@ export async function ambilBerita(f: Saring = {}): Promise<BeritaDb[]> {
 /** Untuk Radar: rumor dan bantahannya, per seribu baris karena Supabase membatasi satu permintaan. */
 export async function ambilBeritaSemua(hari: number): Promise<BeritaDb[]> {
   const dari = new Date(Date.now() - hari * 864e5).toISOString(), hasil: BeritaDb[] = [];
-  for (let i = 0; i < 8000; i += 1000) {
-    const { data, error } = await basis().from('berita').select('id, tautan, judul, sumber, media, tier, bahasa, terbit, klub, liga, timnas, cedera, tahap, gambar').gte('terbit', dari).order('terbit', { ascending: false }).order('id').range(i, i + 999);
-    if (error) throw new Error(error.message);
-    hasil.push(...(data as BeritaDb[]));
-    if (data.length < 1000) break;
+  // Empat bagian sekaligus: tiap permintaan ke Supabase makan seperempat detik.
+  for (let i = 0; i < 12000; i += 4000) {
+    const r = await Promise.all([0, 1, 2, 3].map((n) => basis().from('berita').select('id, tautan, judul, sumber, media, tier, bahasa, terbit, klub, liga, timnas, cedera, tahap, gambar').gte('terbit', dari).order('terbit', { ascending: false }).order('id').range(i + n * 1000, i + n * 1000 + 999)));
+    for (const { data, error } of r) { if (error) throw new Error(error.message); hasil.push(...(data as BeritaDb[])); }
+    if (r[3].data!.length < 1000) break;
   }
   return hasil;
 }
+export const ambilRadar = () => ingat('radar', async () => { const [b, { indeks }] = await Promise.all([ambilBeritaSemua(14), ambilIndeks()]); return { b, ...susunRadar(b, indeks) }; });
 
 /** Berita penting dulu: umur dalam jam, ditambah 5 jam untuk tiap turunnya tier sumber. */
 export const urutPenting = <T extends Berita>(a: T[]) => {
@@ -42,20 +46,22 @@ export const urutPenting = <T extends Berita>(a: T[]) => {
   return a.slice().sort((x, y) => nilai(x) - nilai(y));
 };
 
-export const ambilFplTersimpan = cache(async (): Promise<{ isi: Fpl; diperbarui: string } | null> => {
+export const ambilFplTersimpan = cache(() => ingat('fpl', async (): Promise<{ isi: Fpl; diperbarui: string } | null> => {
   const { data, error } = await basis().from('simpanan').select('isi, diperbarui').eq('kunci', 'fpl').maybeSingle();
   if (error) throw new Error(error.message);
   return data as { isi: Fpl; diperbarui: string } | null;
-});
+}));
 
-export const ambilLagaTersimpan = cache(async (): Promise<DataLaga> => {
+export const ambilLagaTersimpan = cache(() => ingat('laga', async (): Promise<DataLaga> => {
   const { data, error } = await basis().from('simpanan').select('isi').eq('kunci', 'laga').maybeSingle();
   if (error) throw new Error(error.message);
   return (data as { isi: DataLaga } | null)?.isi ?? KOSONG;
-});
+}));
 
 export type Pengaturan = { id_tim: number | null; klub_pantau: string[] };
-export async function ambilPengaturan(): Promise<Pengaturan> {
+export const ambilPengaturan = () => ingat('pengaturan', bacaPengaturan);
+/** Langsung dari basis data, untuk halaman yang mengubahnya. */
+export async function bacaPengaturan(): Promise<Pengaturan> {
   const { data, error } = await basis().from('pengaturan').select('id_tim, klub_pantau').eq('id', 1).single();
   if (error) throw new Error(error.message);
   return data as Pengaturan;
@@ -63,7 +69,8 @@ export async function ambilPengaturan(): Promise<Pengaturan> {
 
 export type Status = { sumber: string; dicoba: string; berhasil: string | null; jumlah: number; galat: string | null };
 export type Log = { tugas: string; selesai: string; berhasil: boolean; catatan: string };
-export async function ambilStatus() {
+export const ambilStatus = () => ingat('status', bacaStatus);
+async function bacaStatus() {
   const db = basis(), [s, l] = await Promise.all([
     db.from('sumber_status').select('sumber, dicoba, berhasil, jumlah, galat'),
     db.from('tugas_log').select('tugas, selesai, berhasil, catatan').order('selesai', { ascending: false }).limit(12),
@@ -74,6 +81,7 @@ export async function ambilStatus() {
 
 /** Skuad berubah sekali sehari, jadi disimpan lima menit di memori server supaya pencarian tidak memuat ulang semuanya. */
 const ingatan = new Map<string, { sampai: number; isi: PemainLiga[] }>();
+export const lupakanPemain = () => ingatan.clear();
 export async function ambilPemainLiga(liga: string[]): Promise<PemainLiga[]> {
   const kini = Date.now(), perlu = liga.filter((l) => (ingatan.get(l)?.sampai ?? 0) < kini);
   if (perlu.length) {

@@ -265,3 +265,24 @@ h2 a,h3 a{text-decoration:none}h2 a:hover,h3 a:hover{text-decoration:underline;t
 @supports(animation-timeline:view()){.rad>.kartu{animation:naik linear both;animation-timeline:view();animation-range:entry 0% entry 60%}}
 @media(min-width:561px) and (max-width:1000px){#nav a{padding:0 9px}#nav a.lg{padding:0}#nav .in{column-gap:16px}}
 .segar{position:sticky;top:64px;z-index:15;height:0;display:flex;justify-content:center;align-items:flex-start}.segar button{margin-top:12px;min-height:44px;padding:0 18px;border:0;border-radius:4px;background:var(--azz);color:var(--rosa);font:700 16px/1 var(--huruf-isi),system-ui,sans-serif;cursor:pointer;animation:masuk .3s ease-out both}
+.memuat{display:grid;gap:16px;min-height:70vh;align-content:start;animation:tampak .2s ease-out .1s both}.memuat i{display:block;height:18px;max-width:640px;border-radius:4px;background:var(--kertas)}.memuat .jd{height:clamp(56px,9vw,96px);max-width:520px;margin-bottom:8px}.memuat .pdk{max-width:420px}.memuat .ktk{height:260px;max-width:none}.memuat .g2{margin-top:18px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* layar tunggu */
+.tunggu{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;background:var(--lapang);color:var(--diLapang);text-align:center;animation:tampak .25s ease-out .45s both,tgada 0s .45s both}
+@keyframes tgada{from{visibility:hidden}to{visibility:visible}}
+.pindah .tunggu{animation:tampak .2s ease-out both}html[data-pindah] main .tunggu{display:none}.masuk:has(.tunggu){animation:none}
+.tunggu svg{width:min(720px,88vw);height:auto;overflow:visible}
+.tg-l,.tg-n{fill:none;stroke:#ffe7df;stroke-width:2;opacity:.3}
+.tg-j{fill:none;stroke:#ffdd33;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100 200;animation:tgjalur 3.4s infinite}
+.tg-b{fill:#ffdd33;stroke:var(--lapang);stroke-width:2;offset-rotate:0deg;animation:tgbola 3.4s infinite}
+.tg-p{fill:#ffe7df;transform-box:fill-box;transform-origin:center;animation:tgterima 3.4s infinite}
+.tg-p.p1{animation-delay:.54s}.tg-p.p2{animation-delay:1.09s}.tg-p.p3{animation-delay:1.63s}.tg-p.p4{animation-delay:2.18s}
+.tg-n{transform-origin:400px 100px;animation:tggol 3.4s infinite}
+@keyframes tgbola{0%{offset-distance:0%;opacity:1;animation-timing-function:cubic-bezier(.3,0,.3,1)}16%{offset-distance:21%;animation-timing-function:cubic-bezier(.3,0,.3,1)}32%{offset-distance:41.2%;animation-timing-function:cubic-bezier(.3,0,.3,1)}48%{offset-distance:62.7%;animation-timing-function:cubic-bezier(.3,0,.3,1)}64%{offset-distance:85.5%;animation-timing-function:cubic-bezier(.5,0,1,1)}72%,90%{offset-distance:100%;opacity:1}98%,100%{offset-distance:100%;opacity:0}}
+@keyframes tgjalur{0%{stroke-dashoffset:100;opacity:1;animation-timing-function:cubic-bezier(.3,0,.3,1)}16%{stroke-dashoffset:79;animation-timing-function:cubic-bezier(.3,0,.3,1)}32%{stroke-dashoffset:58.8;animation-timing-function:cubic-bezier(.3,0,.3,1)}48%{stroke-dashoffset:37.3;animation-timing-function:cubic-bezier(.3,0,.3,1)}64%{stroke-dashoffset:14.5;animation-timing-function:cubic-bezier(.5,0,1,1)}72%,90%{stroke-dashoffset:0;opacity:1}98%,100%{stroke-dashoffset:0;opacity:0}}
+@keyframes tgterima{0%{transform:scale(1.55)}12%,100%{transform:scale(1)}}
+@keyframes tggol{0%,71%{opacity:.3;transform:none}74%{opacity:1;stroke:#ffdd33;transform:scaleX(1.5)}82%{opacity:1;stroke:#ffdd33;transform:none}96%,100%{opacity:.3;transform:none}}
+.tunggu p{margin:0;max-width:none}.tunggu .tg-t{font:900 clamp(34px,6.4vw,68px)/.98 var(--huruf-judul),'Arial Narrow',sans-serif;max-width:14em;text-wrap:balance}
+.tg-lama,.tg-k{font-size:18px;color:#c6d6f3}.tg-lama{animation:tampak .4s ease-out 7s both}
+.tg-a{display:flex;gap:12px}.tg-a button{min-height:46px;padding:0 20px;border:2px solid #ffe7df;border-radius:4px;background:#ffe7df;color:#0a3f94;font:700 16px/1 var(--huruf-isi),system-ui,sans-serif;cursor:pointer}.tg-a button+button{background:none;color:#ffe7df}
+@media(prefers-reduced-motion:reduce){.tunggu{animation:tgada 0s .45s both!important}.pindah .tunggu{animation:none!important}.tg-lama{animation:tgada 0s 7s both!important}.tg-j,.tg-b,.tg-p,.tg-n{animation:none!important}.tg-j{stroke-dashoffset:0}.tg-b{offset-distance:100%}}

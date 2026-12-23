@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { revalidatePath } from 'next/cache';
+import { perbaruiIngatan } from '@/lib/ingat';
 import { redirect } from 'next/navigation';
 import { Band } from '@/komponen/ui';
-import { ambilPengaturan } from '@/lib/data';
+import { bacaPengaturan } from '@/lib/data';
 import { KLUB, KLUB_UTAMA, LIGA } from '@/lib/klub';
 import { klienSesi, pemilikMasuk } from '@/lib/sesi';
 import { basis } from '@/lib/supabase';
@@ -22,6 +23,7 @@ async function simpan(f: FormData) {
   const klub_pantau = f.getAll('klub').map(String).filter((k) => Object.hasOwn(KLUB, k) && k !== KLUB_UTAMA).slice(0, 5);
   const { error } = await basis().from('pengaturan').update({ id_tim: t ? Number(t) : null, klub_pantau }).eq('id', 1);
   if (error) throw new Error(error.message);
+  await perbaruiIngatan();
   revalidatePath('/', 'layout');
   redirect('/pengaturan?pesan=simpan');
 }
@@ -40,7 +42,7 @@ const PESAN: Record<string, string> = { simpan: 'Pengaturan disimpan.', id: 'ID 
 
 export default async function HalamanPengaturan({ searchParams }: { searchParams: Promise<{ pesan?: string }> }) {
   await wajibPemilik();
-  const [a, { pesan }] = await Promise.all([ambilPengaturan(), searchParams]);
+  const [a, { pesan }] = await Promise.all([bacaPengaturan(), searchParams]);
   return (
     <Band>
       <h1 className="kepala1">Pengaturan</h1>

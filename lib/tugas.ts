@@ -1,9 +1,10 @@
 import 'server-only';
 import { ambilUmpan, KONTRAK, type Berita } from './baca';
 import { ambilBluesky } from './bluesky';
-import { ambilBeritaSemua, ambilIndeks } from './data';
+import { ambilBeritaSemua, ambilIndeks, lupakanPemain } from './data';
 import { ambilBeritaNama } from './detail';
 import { ambilFpl, fotoPemain, perluSegar, type Fpl } from './fpl';
+import { perbaruiIngatan } from './ingat';
 import { ambilLaga, KOSONG, type DataLaga } from './laga';
 import { klubDariFpl } from './klub';
 import { ambilPemain, type PemainLiga } from './pemain';
@@ -20,6 +21,8 @@ async function catat<T extends { catatan: string }>(tugas: string, kerja: () => 
   try {
     const h = await kerja();
     await db.from('tugas_log').insert({ tugas, berhasil: true, catatan: h.catatan });
+    if (tugas === 'pemain') lupakanPemain();
+    await perbaruiIngatan();
     return h;
   } catch (e) {
     await db.from('tugas_log').insert({ tugas, berhasil: false, catatan: pesan(e) });
