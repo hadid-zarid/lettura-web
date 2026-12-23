@@ -55,7 +55,7 @@ test('jadwal pengambilan FPL', () => {
   assert.equal(perluSegar(jam(-0.5), jam(20), kini), false);
 });
 
-const p = (id: number, pos: number, ep: number): Pemain => ({ id, kode: id, pos, ep, n: `p${id}`, t: 'A', harga: 5, form: 0, poin: 0, menit: 0, milik: 0, status: 'a', peluang: null, kabar: '', xgi90: 0 });
+const p = (id: number, pos: number, ep: number): Pemain => ({ id, hargaAwal: 5, epFpl: 0, xp: [], p10: 0, zonk: 0, main: 0, alasan: [], kode: id, pos, ep, n: `p${id}`, t: 'A', harga: 5, form: 0, poin: 0, menit: 0, milik: 0, status: 'a', peluang: null, kabar: '', xgi90: 0 });
 test('XI terbaik mematuhi formasi', () => {
   const s = [p(1, 1, 4), p(2, 1, 3), p(3, 2, 1), p(4, 2, 1), p(5, 2, 1), p(6, 2, 0), p(7, 2, 0), p(8, 3, 9), p(9, 3, 8), p(10, 3, 7), p(11, 3, 6), p(12, 3, 5), p(13, 4, 9), p(14, 4, 8), p(15, 4, 2)];
   const h = xiTerbaik(s);

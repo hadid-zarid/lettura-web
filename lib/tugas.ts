@@ -1,7 +1,8 @@
 import 'server-only';
 import { ambilUmpan } from './baca';
-import { ambilFpl, perluSegar, type Fpl } from './fpl';
+import { ambilFpl, perluSegar } from './fpl';
 import { ambilLaga, KOSONG, type DataLaga } from './laga';
+import type { Riwayat } from './proyeksi';
 import { SUMBER } from './sumber';
 import { basis } from './supabase';
 
@@ -47,9 +48,11 @@ export async function jalankanFpl(paksa = false): Promise<{ catatan: string }> {
   const lama = r.data as { diperbarui: string; deadline: string | null } | null;
   if (!paksa && lama && !perluSegar(lama.diperbarui, lama.deadline)) return { catatan: 'dilewati, data masih baru' };
   return catat('fpl', async () => {
-    const isi: Fpl = await ambilFpl();
-    cek(await db.from('simpanan').upsert({ kunci: 'fpl', isi, diperbarui: new Date().toISOString() }));
-    return { catatan: `${isi.pemain.length} pemain, GW berikutnya ${isi.gw ?? '-'}` };
+    const rw = await db.from('simpanan').select('isi').eq('kunci', 'riwayat').maybeSingle();
+    cek(rw);
+    const { isi, riwayat } = await ambilFpl((rw.data as { isi: Riwayat } | null)?.isi), diperbarui = new Date().toISOString();
+    cek(await db.from('simpanan').upsert([{ kunci: 'riwayat', isi: riwayat, diperbarui }, { kunci: 'fpl', isi, diperbarui }]));
+    return { catatan: `${isi.pemain.length} pemain, proyeksi GW${isi.gw ?? '-'} dari ${Object.keys(riwayat).length} pekan` };
   });
 }
 

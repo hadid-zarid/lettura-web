@@ -1,8 +1,13 @@
+import { proyeksikan, ringkasPekan, urutLettura, type Alasan, type Riwayat } from './proyeksi.ts';
+
 const API = 'https://fantasy.premierleague.com/api';
 
 export type Pemain = {
-  id: number; n: string; t: string; pos: number; harga: number; ep: number; form: number; poin: number; menit: number;
-  kode: number; milik: number; status: string; peluang: number | null; kabar: string; xgi90: number;
+  id: number; n: string; t: string; pos: number; harga: number;
+  /** Poin harapan GW berikutnya: proyeksi Lettura setelah dihitung, angka FPL sebelumnya. */ ep: number; epFpl: number; form: number; poin: number; menit: number;
+  /** Harga saat musim dimulai. */ hargaAwal: number; kode: number; milik: number; status: string; peluang: number | null; kabar: string; xgi90: number;
+  /** Proyeksi enam GW ke depan, peluang 10+ poin, peluang 3 poin atau kurang, dan peluang jadi starter (persen). */
+  xp: number[]; p10: number; zonk: number; main: number; alasan: Alasan[];
 };
 export type Laga = { gw: number | null; h: string; a: string; sh: number | null; sa: number | null; ko: string | null; usai: boolean; fh: number; fa: number };
 export type Fpl = { gw: number | null; deadline: string | null; gwTerakhir: number | null; tim: Record<string, string>; kode: Record<string, number>; pemain: Pemain[]; laga: Laga[] };
@@ -27,7 +32,7 @@ export function ringkas(b: any, f: any[]): Fpl {
     tim: Object.fromEntries(b.teams.map((t: any) => [t.short_name, t.name])),
     kode: Object.fromEntries(b.teams.map((t: any) => [t.short_name, t.code])),
     pemain: b.elements.filter((p: any) => !p.removed).map((p: any) => ({
-      id: p.id, kode: p.code, n: p.web_name, t: kode[p.team], pos: p.element_type, harga: p.now_cost / 10, ep: Number(p.ep_next) || 0, form: Number(p.form) || 0,
+      id: p.id, kode: p.code, n: p.web_name, t: kode[p.team], pos: p.element_type, harga: p.now_cost / 10, hargaAwal: (p.now_cost - (p.cost_change_start || 0)) / 10, ep: Number(p.ep_next) || 0, epFpl: Number(p.ep_next) || 0, xp: [], p10: 0, zonk: 0, main: 0, alasan: [], form: Number(p.form) || 0,
       poin: p.total_points, menit: p.minutes, milik: Number(p.selected_by_percent) || 0, status: p.status,
       peluang: p.chance_of_playing_next_round, kabar: p.news ?? '', xgi90: Number(p.expected_goal_involvements_per_90) || 0,
     })),
@@ -35,9 +40,18 @@ export function ringkas(b: any, f: any[]): Fpl {
   };
 }
 
-export async function ambilFpl(): Promise<Fpl> {
+/** Mengambil data FPL lalu menghitung proyeksi. Riwayat pekan yang sudah final tidak diunduh lagi. */
+export async function ambilFpl(lama: Riwayat = {}): Promise<{ isi: Fpl; riwayat: Riwayat }> {
   const [b, f] = await Promise.all([api<any>('/bootstrap-static/'), api<any[]>('/fixtures/')]);
-  return ringkas(b, f);
+  const isi = ringkas(b, f), pekan = b.events.filter((e: any) => e.finished || e.is_current) as any[];
+  // Musim baru memakai nomor GW yang sama, jadi riwayat lama dibuang bila isinya lebih banyak dari pekan yang sudah berjalan.
+  const riwayat: Riwayat = Object.keys(lama).length > pekan.length ? {} : { ...lama }, perlu = pekan.filter((e) => !riwayat[e.id]?.final);
+  for (let i = 0; i < perlu.length; i += 6) await Promise.all(perlu.slice(i, i + 6).map(async (e) => { riwayat[e.id] = ringkasPekan(await api<any>(`/event/${e.id}/live/`), !!(e.finished && e.data_checked)); }));
+  if (isi.gw) {
+    const P = proyeksikan(isi, riwayat, isi.gw);
+    for (const p of isi.pemain) { const x = P.get(p.id)!; Object.assign(p, x, { ep: x.xp[0] ?? 0 }); }
+  }
+  return { isi, riwayat };
 }
 
 /** Data disegarkan tiap 6 jam, dan tiap jam dalam 24 jam sebelum deadline. Kelonggaran 10 menit karena cron tidak selalu tepat. */
@@ -95,9 +109,9 @@ export async function ambilSkuad(id: number, d: Fpl): Promise<Skuad> {
 export const fotoPemain = (p: Pemain) => `https://resources.premierleague.com/premierleague25/photos/players/110x140/${p.kode}.png`;
 export const jersey = (d: Fpl, p: Pemain) => `https://fantasy.premierleague.com/dist/img/shirts/standard/shirt_${d.kode[p.t]}${p.pos === 1 ? '_1' : ''}-110.webp`;
 
-/** XI terbaik menurut poin harapan FPL, dengan aturan formasi: 1 kiper, 3–5 bek, 2–5 gelandang, 1–3 penyerang. */
+/** XI terbaik menurut proyeksi (seri di bawah 0,3 poin ditentukan peluang 10+), dengan aturan formasi: 1 kiper, 3–5 bek, 2–5 gelandang, 1–3 penyerang. */
 export function xiTerbaik(semua: Pemain[]): { xi: Pemain[]; cadangan: Pemain[]; total: number } {
-  const u = (q: number) => semua.filter((p) => p.pos === q).sort((a, b) => b.ep - a.ep);
+  const u = (q: number) => urutLettura(semua.filter((p) => p.pos === q));
   const G = u(1), B = u(2), T = u(3), D = u(4);
   let baik: Pemain[] = [], total = -Infinity;
   for (let b = 3; b <= 5; b++) for (let t = 2; t <= 5; t++) {

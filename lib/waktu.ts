@@ -10,5 +10,6 @@ export function sisa(d: string) {
   return j < 0 ? 'sudah lewat' : j < 1 ? 'kurang dari 1 jam lagi' : j < 48 ? `${j} jam lagi` : `${Math.floor(j / 24)} hari ${j % 24} jam lagi`;
 }
 export const des = (x: number, n = 1) => x.toFixed(n).replace('.', ',');
+export const des2 = (x: number) => des(x, 2);
 export const tanggal = (d: string) => wib(d, { weekday: 'long', day: 'numeric', month: 'long' });
 export const jam = (d: string) => wib(d, { hour: '2-digit', minute: '2-digit' });

@@ -6,6 +6,7 @@ import { tanpaKembar } from '@/lib/baca';
 import { ambilBerita, ambilFplTersimpan, ambilLagaTersimpan, ambilPengaturan, urutPenting } from '@/lib/data';
 import { fotoPemain } from '@/lib/fpl';
 import { KLUB, KLUB_UTAMA, LIGA, namaKlub } from '@/lib/klub';
+import { urutLettura } from '@/lib/proyeksi';
 import { berikut, terakhir, type Pertandingan } from '@/lib/laga';
 import { des, jam, lengkap, pendek, sisa, tanggal } from '@/lib/waktu';
 
@@ -36,7 +37,7 @@ export default async function Beranda() {
   const pantau = await Promise.all(atur.klub_pantau.filter((k) => KLUB[k]).map(async (k) => ({ k, b: await ambilBerita({ klub: k, n: 30, hari: 14 }) })));
   const [rmU, rm] = pisahUtama(tanpaKembar(urutPenting(utama), 8)), transfer = tanpaKembar(utama.filter((b) => b.tahap > 0).sort((a, b) => b.tahap - a.tahap), 4);
   const { l, nanti } = pilihPoster(laga.utama), esp = laga.klasemen.esp ?? [], pos = esp.findIndex((x) => x.k === KLUB_UTAMA);
-  const kapten = fpl ? fpl.isi.pemain.filter((p) => p.ep > 0).sort((a, b) => b.ep - a.ep).slice(0, 3) : [];
+  const kapten = fpl ? urutLettura(fpl.isi.pemain.filter((p) => p.ep > 0)).slice(0, 3) : [];
   const [tU, tL] = pisahUtama(tanpaKembar(urutPenting(timnas), 6)), nTim = berikut(laga.timnas)[0];
   // Judul yang menyebut klub liga itu didahulukan; umpan media sering memuat liga lain juga.
   const dalam = (kl: string) => { const a = urutPenting(eropa.filter((b) => b.liga.includes(kl) && !b.klub.includes(KLUB_UTAMA))), ada = (b: (typeof a)[number]) => b.klub.some((k) => KLUB[k]?.liga === kl); return tanpaKembar([...a.filter(ada), ...a.filter((b) => !ada(b))], 7); };
@@ -67,8 +68,8 @@ export default async function Beranda() {
 
       {fpl?.isi.gw && fpl.isi.deadline && (
         <Band lap><div className="g2">
-          <div><Link href="/lab" className="lab1" aria-label="Lettura Lab"><Logo lab /></Link><h2>Deadline GW{fpl.isi.gw} {sisa(fpl.isi.deadline)}</h2><p style={{ fontSize: 18 }}>{lengkap(fpl.isi.deadline)}. Di samping ini tiga pemain dengan poin harapan tertinggi menurut FPL.</p><Link href="/lab" className="btn">Susun tim di Lab</Link></div>
-          <div className="ptn">{kapten.map((p) => <div key={p.id}><b>{des(p.ep)}</b><strong>{p.n}</strong><small>{fpl.isi.tim[p.t]}</small><Gambar src={fotoPemain(p)} alt="" w={110} h={140} /></div>)}</div>
+          <div><Link href="/lab" className="lab1" aria-label="Lettura Lab"><Logo lab /></Link><h2>Deadline GW{fpl.isi.gw} {sisa(fpl.isi.deadline)}</h2><p style={{ fontSize: 18 }}>{lengkap(fpl.isi.deadline)}. Di samping ini tiga pemain dengan proyeksi poin terbaik menurut Lettura.</p><Link href="/lab" className="btn">Susun tim di Lab</Link></div>
+          <div className="ptn">{kapten.map((p) => <div key={p.id}><b>{des(p.ep)}</b><strong>{p.n}</strong><small>{fpl.isi.tim[p.t]}, 10+ poin {Math.round(p.p10)}%</small><Gambar src={fotoPemain(p)} alt="" w={110} h={140} /></div>)}</div>
         </div></Band>
       )}
 

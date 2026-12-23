@@ -11,6 +11,7 @@
     "build": "next build",
     "start": "next start",
     "cek-tipe": "tsc --noEmit",
+    "ketepatan": "node uji/ketepatan.ts",
     "uji": "node --test uji/*.test.ts",
     "uji-sumber": "node uji/sumber.ts"
   },

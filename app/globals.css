@@ -208,3 +208,7 @@ h2 a,h3 a{text-decoration:none}h2 a:hover,h3 a:hover{text-decoration:underline;t
 .btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:4px;background:var(--kuning);color:#17100f;font-weight:700;text-decoration:none;margin-top:12px}
 .ctl a{min-height:44px;display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:4px;padding:0 14px;font-weight:600;text-decoration:none}.ctl a[aria-current]{background:var(--ink);color:var(--rosa)}
 .pesan{padding:12px 16px;border-radius:6px;background:var(--bAwas);color:var(--awas);font-weight:600}
+/* pilihan kapten */
+.kap{display:grid;gap:20px clamp(24px,3vw,44px);margin-top:clamp(28px,4vw,48px)}@media(min-width:900px){.kap{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.1fr)}}
+.kap-u{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;align-items:end;background:var(--kuning);color:#17100f;border-radius:8px;padding:14px 16px 0 10px;overflow:hidden;align-self:start}.kap-u img{width:110px;height:auto;display:block}.kap-u>div{padding-bottom:16px}
+.kap-u h3{margin:0 0 6px}.kap-u b{font:900 60px/.85 var(--huruf-judul),'Arial Narrow',sans-serif}
