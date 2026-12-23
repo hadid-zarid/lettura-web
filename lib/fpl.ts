@@ -1,0 +1,107 @@
+const API = 'https://fantasy.premierleague.com/api';
+
+export type Pemain = {
+  id: number; n: string; t: string; pos: number; harga: number; ep: number; form: number; poin: number; menit: number;
+  milik: number; status: string; peluang: number | null; kabar: string; xgi90: number;
+};
+export type Laga = { gw: number | null; h: string; a: string; sh: number | null; sa: number | null; ko: string | null; usai: boolean; fh: number; fa: number };
+export type Fpl = { gw: number | null; deadline: string | null; gwTerakhir: number | null; tim: Record<string, string>; pemain: Pemain[]; laga: Laga[] };
+
+export const POSISI = ['', 'Kiper', 'Bek', 'Gelandang', 'Penyerang'];
+
+async function api<T>(jalur: string, segar?: number): Promise<T> {
+  const r = await fetch(API + jalur, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Lettura/1.0)' }, signal: AbortSignal.timeout(15000),
+    ...(segar ? { next: { revalidate: segar } } : { cache: 'no-store' as const }),
+  });
+  if (!r.ok) throw new Error(`FPL menjawab HTTP ${r.status}`);
+  return r.json() as Promise<T>;
+}
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export function ringkas(b: any, f: any[]): Fpl {
+  const kode: Record<number, string> = Object.fromEntries(b.teams.map((t: any) => [t.id, t.short_name]));
+  const lanjut = b.events.find((e: any) => e.is_next), kini = b.events.find((e: any) => e.is_current);
+  return {
+    gw: lanjut?.id ?? null, deadline: lanjut?.deadline_time ?? null, gwTerakhir: kini?.id ?? null,
+    tim: Object.fromEntries(b.teams.map((t: any) => [t.short_name, t.name])),
+    pemain: b.elements.filter((p: any) => !p.removed).map((p: any) => ({
+      id: p.id, n: p.web_name, t: kode[p.team], pos: p.element_type, harga: p.now_cost / 10, ep: Number(p.ep_next) || 0, form: Number(p.form) || 0,
+      poin: p.total_points, menit: p.minutes, milik: Number(p.selected_by_percent) || 0, status: p.status,
+      peluang: p.chance_of_playing_next_round, kabar: p.news ?? '', xgi90: Number(p.expected_goal_involvements_per_90) || 0,
+    })),
+    laga: f.map((x: any) => ({ gw: x.event, h: kode[x.team_h], a: kode[x.team_a], sh: x.team_h_score, sa: x.team_a_score, ko: x.kickoff_time, usai: !!(x.finished || x.finished_provisional), fh: x.team_h_difficulty, fa: x.team_a_difficulty })),
+  };
+}
+
+export async function ambilFpl(): Promise<Fpl> {
+  const [b, f] = await Promise.all([api<any>('/bootstrap-static/'), api<any[]>('/fixtures/')]);
+  return ringkas(b, f);
+}
+
+/** Data disegarkan tiap 6 jam, dan tiap jam dalam 24 jam sebelum deadline. Kelonggaran 10 menit karena cron tidak selalu tepat. */
+export function perluSegar(diperbarui: string | null, deadline: string | null, kini = Date.now()): boolean {
+  if (!diperbarui) return true;
+  const umur = kini - Date.parse(diperbarui), sisa = deadline ? Date.parse(deadline) - kini : Infinity;
+  if (sisa <= 0) return umur >= 50 * 6e4;
+  return umur >= (sisa <= 24 * 36e5 ? 50 * 6e4 : 6 * 36e5 - 10 * 6e4);
+}
+
+export type Klasemen = { t: string; main: number; m: number; s: number; k: number; gm: number; gk: number; poin: number };
+export function klasemen(d: Fpl): Klasemen[] {
+  const r: Record<string, Klasemen> = Object.fromEntries(Object.keys(d.tim).map((t) => [t, { t, main: 0, m: 0, s: 0, k: 0, gm: 0, gk: 0, poin: 0 }]));
+  for (const l of d.laga) {
+    if (!l.usai || l.sh == null || l.sa == null) continue;
+    for (const [t, x, y] of [[l.h, l.sh, l.sa], [l.a, l.sa, l.sh]] as [string, number, number][]) {
+      const o = r[t]; o.main++; o.gm += x; o.gk += y;
+      if (x > y) { o.m++; o.poin += 3; } else if (x === y) { o.s++; o.poin++; } else o.k++;
+    }
+  }
+  return Object.values(r).sort((a, b) => b.poin - a.poin || b.gm - b.gk - (a.gm - a.gk) || b.gm - a.gm || a.t.localeCompare(b.t));
+}
+
+export type JadwalTim = { t: string; rata: number; laga: { gw: number; lawan: string; kandang: boolean; sulit: number }[] };
+export function jadwalTermudah(d: Fpl, n = 5): JadwalTim[] {
+  if (!d.gw) return [];
+  const dari = d.gw, sampai = d.gw + n - 1;
+  return Object.keys(d.tim).map((t) => {
+    const laga = d.laga.filter((l) => l.gw != null && l.gw >= dari && l.gw <= sampai && (l.h === t || l.a === t)).sort((a, b) => a.gw! - b.gw!)
+      .map((l) => ({ gw: l.gw!, lawan: l.h === t ? l.a : l.h, kandang: l.h === t, sulit: l.h === t ? l.fh : l.fa }));
+    return { t, laga, rata: laga.length ? laga.reduce((s, x) => s + x.sulit, 0) / laga.length : 9 };
+  }).sort((a, b) => a.rata - b.rata || b.laga.length - a.laga.length);
+}
+
+export type Skuad = {
+  id: number; nama: string; manajer: string; gw: number; poinGw: number; total: number; peringkat: number | null; bank: number; nilai: number;
+  xi: Pemain[]; cadangan: Pemain[]; kapten: number | null;
+};
+export async function ambilSkuad(id: number, d: Fpl): Promise<Skuad> {
+  const e = await api<any>(`/entry/${id}/`, 600), gw: number | null = e.current_event;
+  if (!gw) throw new Error('Tim ini belum bermain musim ini.');
+  const picks = (g: number) => api<any>(`/entry/${id}/event/${g}/picks/`, 600);
+  const kini = await picks(gw);
+  // Skuad Free Hit hanya berlaku satu GW, jadi skuad yang sebenarnya adalah skuad GW sebelumnya.
+  const p = kini.active_chip === 'freehit' && gw > 1 ? await picks(gw - 1) : kini;
+  const M = new Map(d.pemain.map((x) => [x.id, x]));
+  const ambil = (dari: number, ke: number): Pemain[] => p.picks.filter((x: any) => x.position >= dari && x.position <= ke).map((x: any) => M.get(x.element)).filter(Boolean);
+  return {
+    id, nama: e.name, manajer: `${e.player_first_name} ${e.player_last_name}`, gw, poinGw: kini.entry_history.points, total: kini.entry_history.total_points,
+    peringkat: kini.entry_history.overall_rank, bank: p.entry_history.bank / 10, nilai: p.entry_history.value / 10,
+    xi: ambil(1, 11), cadangan: ambil(12, 15), kapten: p.picks.find((x: any) => x.is_captain)?.element ?? null,
+  };
+}
+
+/** XI terbaik menurut poin harapan FPL, dengan aturan formasi: 1 kiper, 3–5 bek, 2–5 gelandang, 1–3 penyerang. */
+export function xiTerbaik(semua: Pemain[]): { xi: Pemain[]; cadangan: Pemain[]; total: number } {
+  const u = (q: number) => semua.filter((p) => p.pos === q).sort((a, b) => b.ep - a.ep);
+  const G = u(1), B = u(2), T = u(3), D = u(4);
+  let baik: Pemain[] = [], total = -Infinity;
+  for (let b = 3; b <= 5; b++) for (let t = 2; t <= 5; t++) {
+    const s = 10 - b - t;
+    if (s < 1 || s > 3 || !G.length || B.length < b || T.length < t || D.length < s) continue;
+    const xi = [G[0], ...B.slice(0, b), ...T.slice(0, t), ...D.slice(0, s)], j = xi.reduce((x, p) => x + p.ep, 0);
+    if (j > total) { total = j; baik = xi; }
+  }
+  const isi = new Set(baik.map((p) => p.id));
+  return { xi: baik, cadangan: semua.filter((p) => !isi.has(p.id)).sort((a, b) => Number(a.pos === 1) - Number(b.pos === 1) || b.ep - a.ep), total: baik.length ? total : 0 };
+}
