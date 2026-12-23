@@ -3,7 +3,9 @@ export type Sumber = {
   liga: string; klub?: string; transfer?: boolean; campur?: boolean; google?: boolean; timnas?: boolean;
 };
 
-const gn = (q: string) => `https://news.google.com/rss/search?q=${encodeURIComponent(q + ' when:7d')}&hl=id&gl=ID&ceid=ID:id`;
+/** Google mengurutkan menurut kecocokan, bukan waktu. Rentang pendek membuat yang diambil memang berita baru. */
+const gn = (q: string, w = 'hl=id&gl=ID&ceid=ID:id', hari = 2) => `https://news.google.com/rss/search?q=${encodeURIComponent(`${q} when:${hari}d`)}&${w}`;
+const EN = 'hl=en-GB&gl=GB&ceid=GB:en';
 
 /** campur: sumber juga memuat olahraga lain, jadi hanya berita yang jelas sepak bola yang disimpan. */
 export const SUMBER: Sumber[] = [
@@ -12,7 +14,7 @@ export const SUMBER: Sumber[] = [
   { id: 'sky', nama: 'Sky Sports', url: 'https://www.skysports.com/rss/12040', bahasa: 'en', tier: 2, liga: 'eng', campur: true },
   { id: 'sky-transfer', nama: 'Sky Sports', url: 'https://www.skysports.com/rss/12691', bahasa: 'en', tier: 2, liga: 'eng', campur: true },
   { id: 'espn', nama: 'ESPN', url: 'https://www.espn.com/espn/rss/soccer/news', bahasa: 'en', tier: 2, liga: 'eng' },
-  { id: 'talksport', nama: 'talkSPORT', url: 'https://talksport.com/football/feed/', bahasa: 'en', tier: 3, liga: 'eng' },
+  { id: 'talksport', nama: 'talkSPORT', url: gn('site:talksport.com/football', EN), bahasa: 'en', tier: 3, liga: 'eng', google: true },
   { id: 'mirror', nama: 'Mirror', url: 'https://www.mirror.co.uk/sport/football/?service=rss', bahasa: 'en', tier: 3, liga: 'eng' },
   { id: 'echo', nama: 'Liverpool Echo', url: 'https://www.liverpoolecho.co.uk/all-about/liverpool-fc?service=rss', bahasa: 'en', tier: 2, liga: 'eng', klub: 'liverpool' },
   { id: 'men', nama: 'Manchester Evening News', url: 'https://www.manchestereveningnews.co.uk/sport/football/?service=rss', bahasa: 'en', tier: 3, liga: 'eng' },
@@ -43,10 +45,19 @@ export const SUMBER: Sumber[] = [
 
   { id: 'detik', nama: 'detikSport', url: 'https://sport.detik.com/sepakbola/rss', bahasa: 'id', tier: 2, liga: 'idn' },
   { id: 'cnn-id', nama: 'CNN Indonesia', url: 'https://www.cnnindonesia.com/olahraga/rss', bahasa: 'id', tier: 2, liga: 'idn', campur: true },
+  { id: 'liputan6', nama: 'Liputan6', url: 'https://feed.liputan6.com/rss/bola', bahasa: 'id', tier: 3, liga: 'idn', campur: true },
   { id: 'sindo', nama: 'SINDOnews', url: 'https://sports.sindonews.com/rss', bahasa: 'id', tier: 3, liga: 'idn', campur: true },
   { id: 'viva', nama: 'VIVA', url: 'https://www.viva.co.id/get/bola', bahasa: 'id', tier: 3, liga: 'idn', campur: true },
   { id: 'gn-super-league', nama: 'Google News: BRI Super League', url: gn('"BRI Super League"'), bahasa: 'id', tier: 3, liga: 'idn', google: true },
   { id: 'gn-liga2', nama: 'Google News: Liga 2', url: gn('"Pegadaian Championship" OR "Liga 2" sepak bola'), bahasa: 'id', tier: 3, liga: 'idn2', google: true },
-  { id: 'gn-semen-padang', nama: 'Google News: Semen Padang', url: gn('"Semen Padang FC"'), bahasa: 'id', tier: 3, liga: 'idn2', google: true },
+  { id: 'gn-semen-padang', nama: 'Google News: Semen Padang', url: gn('"Semen Padang FC"', undefined, 5), bahasa: 'id', tier: 3, liga: 'idn2', google: true },
+  { id: 'gn-hwg', nama: 'Google News: Here we go', url: gn('"here we go" Fabrizio Romano transfer', EN, 7), bahasa: 'en', tier: 3, liga: 'eng', google: true, transfer: true },
+  { id: 'gn-jurnalis-1', nama: 'Google News: Jurnalis', url: gn('"David Ornstein" OR "Ben Jacobs" OR "Matt Law" OR "Sami Mokbel" OR "Ekrem Konur" OR "Rudy Galetti" OR "Graeme Bailey" OR "Sacha Tavolieri"', EN), bahasa: 'en', tier: 3, liga: 'eng', google: true },
+  { id: 'gn-jurnalis-2', nama: 'Google News: Jurnalis', url: gn('"Di Marzio" OR "Matteo Moretto" OR "Nicolò Schira" OR "Alfredo Pedullà" OR "Romeo Agresti"', 'hl=it&gl=IT&ceid=IT:it'), bahasa: 'it', tier: 3, liga: 'ita', google: true },
+  { id: 'gn-jurnalis-3', nama: 'Google News: Jurnalis', url: gn('"Florian Plettenberg" OR "Christian Falk" OR "Mario Cortegana" OR "Fabrice Hawkins" OR "Santi Aouna"', EN), bahasa: 'en', tier: 3, liga: 'eng', google: true },
+  { id: 'gn-bursa', nama: 'Google News: Bursa Eropa', url: gn('football transfer January (talks OR bid OR agreement OR medical)', EN), bahasa: 'en', tier: 3, liga: 'eng', google: true, transfer: true },
+  { id: 'gn-bursa-id', nama: 'Google News: Bursa Indonesia', url: gn('("bursa transfer" OR "resmi gabung" OR dirumorkan) ("Super League" OR "Liga 2")'), bahasa: 'id', tier: 3, liga: 'idn', google: true, transfer: true },
   { id: 'gn-timnas', nama: 'Google News: Timnas', url: gn('"Timnas Indonesia"'), bahasa: 'id', tier: 3, liga: 'idn', google: true, timnas: true },
+  // Dibaca lewat lib/bluesky.ts, bukan RSS.
+  { id: 'bluesky', nama: 'Bluesky jurnalis', url: 'https://public.api.bsky.app', bahasa: 'en', tier: 2, liga: 'eng' },
 ];

@@ -3,11 +3,13 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Gambar } from '@/komponen/gambar';
 import { Band, BarisLaga, BeritaUtama, DaftarBerita, Klasemen, Lambang, namaSisi, pisahUtama, Poster } from '@/komponen/ui';
+import { DaftarPemain } from '@/komponen/pemain';
 import { tanpaKembar } from '@/lib/baca';
-import { ambilBerita, ambilFplTersimpan, ambilLagaTersimpan, urutPenting } from '@/lib/data';
+import { ambilBerita, ambilFplTersimpan, ambilLagaTersimpan, ambilPemainLiga, urutPenting } from '@/lib/data';
 import { fotoPemain } from '@/lib/fpl';
 import { KLUB, LIGA } from '@/lib/klub';
 import { berikut, lagaKlub } from '@/lib/laga';
+import { saringPemain } from '@/lib/pemain';
 import { des, pendek } from '@/lib/waktu';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +21,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> { const
 export default async function HalamanKlub({ params }: P) {
   const { k } = await params;
   if (!ada(k)) notFound();
-  const v = KLUB[k], [b, fpl, data] = await Promise.all([ambilBerita({ klub: k, n: 200, hari: 14 }), v.fpl ? ambilFplTersimpan() : null, ambilLagaTersimpan()]);
+  const v = KLUB[k], [b, fpl, data, liga] = await Promise.all([ambilBerita({ klub: k, n: 200, hari: 14 }), v.fpl ? ambilFplTersimpan() : null, ambilLagaTersimpan(), ambilPemainLiga([v.liga])]), skuad = saringPemain(liga, { klub: k, urut: liga.some((p) => p.l.startsWith('idn')) ? 'main' : 'gol' });
   const klas = data.klasemen[v.liga] ?? [], pos = klas.findIndex((r) => r.k === k), laga = lagaKlub(data, k), nanti = berikut(laga).slice(0, 5), usai = laga.filter((x) => x.status === 'usai').slice(-5).reverse();
   const [u, s] = pisahUtama(tanpaKembar(urutPenting(b), 11)), n = nanti[0];
   const transfer = tanpaKembar(b.filter((x) => x.tahap > 0).sort((x, y) => y.tahap - x.tahap), 5), cedera = tanpaKembar(b.filter((x) => x.cedera), 4);
@@ -44,6 +46,7 @@ export default async function HalamanKlub({ params }: P) {
         </div>
       </div></Band>
       {andalan.length > 0 && <Band lap><div className="g2"><div><h2>Pemain FPL terbaik {v.nama}</h2><p style={{ fontSize: 18 }}>Diurutkan dari total poin musim ini.</p><Link className="btn" href="/lab">Buka Lab</Link></div><div className="ptn">{andalan.map((p) => <div key={p.id}><b>{p.poin}</b><strong>{p.n}</strong><small>£{des(p.harga)} juta</small><Gambar src={fotoPemain(p)} w={110} h={140} /></div>)}</div></div></Band>}
+      {skuad.length > 0 && <Band><h2>Skuad</h2><p>{skuad.length} pemain, dengan statistik di {LIGA[v.liga]} musim ini.</p><DaftarPemain isi={skuad} tanpaKlub /></Band>}
       {klas.length > 0 && <Band><h2>Klasemen {LIGA[v.liga]}</h2><Klasemen isi={klas} aku={k} /></Band>}
     </>
   );

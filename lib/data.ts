@@ -3,6 +3,9 @@ import { cache } from 'react';
 import type { Berita } from './baca';
 import type { Fpl } from './fpl';
 import { KOSONG, type DataLaga } from './laga';
+import type { PemainLiga } from './pemain';
+import { LIGA } from './klub';
+import { buatIndeks, type Indeks } from './sebut';
 import { basis } from './supabase';
 
 export type BeritaDb = Berita & { id: number };
@@ -19,6 +22,18 @@ export async function ambilBerita(f: Saring = {}): Promise<BeritaDb[]> {
   const { data, error } = await q.order('terbit', { ascending: false }).limit(f.n ?? 200);
   if (error) throw new Error(error.message);
   return data as BeritaDb[];
+}
+
+/** Untuk Radar: rumor dan bantahannya, per seribu baris karena Supabase membatasi satu permintaan. */
+export async function ambilBeritaSemua(hari: number): Promise<BeritaDb[]> {
+  const dari = new Date(Date.now() - hari * 864e5).toISOString(), hasil: BeritaDb[] = [];
+  for (let i = 0; i < 8000; i += 1000) {
+    const { data, error } = await basis().from('berita').select('id, tautan, judul, sumber, media, tier, bahasa, terbit, klub, liga, timnas, cedera, tahap, gambar').gte('terbit', dari).order('terbit', { ascending: false }).order('id').range(i, i + 999);
+    if (error) throw new Error(error.message);
+    hasil.push(...(data as BeritaDb[]));
+    if (data.length < 1000) break;
+  }
+  return hasil;
 }
 
 /** Berita penting dulu: umur dalam jam, ditambah 5 jam untuk tiap turunnya tier sumber. */
@@ -55,4 +70,33 @@ export async function ambilStatus() {
   ]);
   if (s.error || l.error) throw new Error((s.error ?? l.error)!.message);
   return { sumber: s.data as Status[], log: l.data as Log[] };
+}
+
+/** Skuad berubah sekali sehari, jadi disimpan lima menit di memori server supaya pencarian tidak memuat ulang semuanya. */
+const ingatan = new Map<string, { sampai: number; isi: PemainLiga[] }>();
+export async function ambilPemainLiga(liga: string[]): Promise<PemainLiga[]> {
+  const kini = Date.now(), perlu = liga.filter((l) => (ingatan.get(l)?.sampai ?? 0) < kini);
+  if (perlu.length) {
+    const { data, error } = await basis().from('simpanan').select('kunci, isi').in('kunci', perlu.map((l) => `pemain:${l}`));
+    if (error) throw new Error(error.message);
+    for (const x of data as { kunci: string; isi: PemainLiga[] }[]) ingatan.set(x.kunci.slice(7), { sampai: kini + 3e5, isi: x.isi });
+  }
+  return liga.flatMap((l) => ingatan.get(l)?.isi ?? []);
+}
+
+/** Indeks nama dibangun ulang hanya bila data pemainnya berganti. */
+let indeks: { sidik: unknown; isi: Indeks } | null = null;
+export async function ambilIndeks(): Promise<{ semua: PemainLiga[]; indeks: Indeks }> {
+  const semua = await ambilPemainLiga(Object.keys(LIGA)), sidik = [...ingatan.values()].map((v) => v.sampai).join();
+  if (indeks?.sidik !== sidik) indeks = { sidik, isi: buatIndeks(semua) };
+  return { semua, indeks: indeks.isi };
+}
+
+/** Berita tersimpan yang judulnya cocok dengan pola dari kataCari(). Hasilnya masih disaring dengan sebutan(). */
+export async function ambilBeritaKata(kata: string[]): Promise<BeritaDb[]> {
+  if (!kata.length) return [];
+  const { data, error } = await basis().from('berita').select('id, tautan, judul, sumber, media, tier, bahasa, terbit, klub, liga, timnas, cedera, tahap, gambar')
+    .or(kata.map((k) => `judul.imatch."${k}"`).join(',')).order('terbit', { ascending: false }).limit(400);
+  if (error) throw new Error(error.message);
+  return data as BeritaDb[];
 }

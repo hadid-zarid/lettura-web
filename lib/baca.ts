@@ -1,4 +1,5 @@
 import { XMLParser } from 'fast-xml-parser';
+import { jurnalisPenulis, tierBerita } from './jurnalis.ts';
 import { KLUB, kenaliKlub, polos } from './klub.ts';
 import type { Sumber } from './sumber.ts';
 
@@ -27,8 +28,12 @@ const BOLA = /\b(sepak ?bola|liga|piala|gol|striker|bek|gelandang|kiper|pelatih|
 const LAIN = /\b(basket|baloncesto|euroliga|euroleague|nba|ibl|moto ?gp|formula 1|f1|voli|proliga|bulu ?tangkis|badminton|bwf|tenis|tennis|petinju|tinju|boxing|ufc|mma|golf|cricket|rugby|darts|nfl|padel|futsal|esports?|mobile legends|snooker|cycling|tour de france)\b/i;
 const TIMNAS = /\b(timnas (indonesia|u-?\d+|putri|garuda)|tim nasional indonesia|skuad garuda|garuda (muda|pertiwi)|john herdman)\b/i;
 const NEGARA_LAIN = /\btimnas (?!indonesia|u-?\d|putri|garuda|senior)[a-z]+/i;
-const CEDERA = /\b(injur(y|ies|ed)|ruled out (for|until|through|of|with)|sidelined|hamstring|acl|lesion(es|ado|ada)?|infortun\w*|bless(ure|ures|e|es)|verletz\w*|cedera|pulih|baja (de|para)|kreuzband\w*)\b/i;
-const KONTRAK = /\b(new (deal|contract)|contract (extension|renewal)|extends? (his )?(contract|stay)|renova\w*|rinnov\w*|prolong\w*|verlanger\w*|perpanjang\w*)\b/i;
+const CEDERA = /\b(injur(y|ies|ed)|ruled out (for|until|through|of|with)|sidelined|hamstring|acl(?= (?:injur|tear|rupture|surgery|damage|blow))|(?:torn|ruptured|his|damaged) acl|lesion(es|ado|ada)?|infortun\w*|bless(ure|ures|e|es)|verletz\w*|cedera|pulih|baja (de|para)|kreuzband\w*)\b/i;
+export const bacaCedera = (judul: string) => CEDERA.test(polos(judul));
+export const bukanBola = (judul: string) => LAIN.test(polos(judul));
+/** Halaman profil footballtransfers.com terus muncul di Google sebagai berita baru, padahal transfernya sudah bertahun-tahun lalu. */
+export const halamanLama = (b: { judul: string; media: string }) => /footballtransfers\.com$/i.test(b.media) && /^confirmed:/i.test(b.judul);
+export const KONTRAK = /\b(new (deal|contract)|contract (extension|renewal)|extends? (his )?(contract|stay)|renova\w*|rinnov\w*|prolong\w*|verlanger\w*|perpanjang\w*)\b/i;
 const TRANSFER = /\b(transfers?|joins?|sign(s|ed|ing|ings)?|loan|move|swoop|fee|fichaje?s?|fichar|ficha|traspaso|cesion|mercado|(calcio)?mercato|prestito|cessione|acquist\w*|wechsel\w*|ablose|leihe|recrue\w*|pret|bursa|rekrut\w*|gaet|datangkan|boyong|pinjam\w*|gabung|striker|winger|midfielder|defender|goalkeeper)\b|[£€]\s?\d/i;
 
 const TAHAPAN: [number, RegExp][] = [
@@ -51,6 +56,9 @@ export function bacaTahap(judul: string, sumberTransfer = false): number {
   if (KONTRAK.test(t) || PELATIH.test(t)) return 0;
   let t0 = TAHAPAN.find(([, p]) => p.test(t))?.[0] ?? 0;
   if (t0 === 7 && /\bagree[sd]? to (join|sign)\b/i.test(t)) t0 = 5;
+  // Baru berusaha atau hampir, belum selesai.
+  if (t0 === 7 && /\b(push(es|ing)?|set|hop(e|es|ing)|clos(e|er|ing)( in)?|near(s|ing)?|ready|aim(s|ing)?|try(ing)?|bid|race|expected|poised|want(s|ing)?|look(s|ing)?|eye(s|ing)?) (to|on) (complet|sign|join)/i.test(t)) t0 = 4;
+  if (t0 === 5 && /\b(no habra|there will be no|no) .?here we go\b/i.test(t)) t0 = 1;
   if (t0 >= 3 && t0 <= 5 && ANDAI.test(t)) t0 = 2;
   if (t0 === 6 && /visite mediche|tes medis|medizincheck|reconocimiento medico/i.test(t)) return 6;
   if (t0 >= 6) return t0 === 6 && !TRANSFER.test(t) && !sumberTransfer ? 0 : t0;
@@ -75,7 +83,7 @@ function cariGambar(i: Record<string, unknown>): string | null {
   return u && u.length < 1000 ? besarkan(u) : null;
 }
 
-export function bacaUmpan(xml: string, s: Sumber, kini = Date.now()): Berita[] {
+export function bacaUmpan(xml: string, s: Sumber, kini = Date.now(), hari = 14): Berita[] {
   const d = parser.parse(xml);
   const item = daftar<Record<string, unknown>>(d?.rss?.channel?.item ?? d?.['rdf:RDF']?.item ?? d?.feed?.entry);
   const hasil = new Map<string, Berita>();
@@ -96,17 +104,19 @@ export function bacaUmpan(xml: string, s: Sumber, kini = Date.now()): Berita[] {
       if (judul.endsWith(` - ${media}`)) judul = judul.slice(0, -media.length - 3);
     }
     const w = Date.parse(teks(i.pubDate ?? i.published ?? i['dc:date'] ?? i.updated));
-    if (!w || kini - w > 14 * 864e5) continue;
+    if (!w || kini - w > hari * 864e5) continue;
     const p = polos(judul);
-    if (LAIN.test(p)) continue;
+    if (LAIN.test(p) || halamanLama({ judul, media })) continue;
     const klub = kenaliKlub(judul, s.liga, s.bahasa);
     const timnas = TIMNAS.test(p) || (!!s.timnas && /timnas|garuda/i.test(p) && !NEGARA_LAIN.test(p));
     if (s.campur && !klub.length && !timnas && !BOLA.test(p)) continue;
     if (s.klub && !klub.length) klub.push(s.klub);
     const liga = [...new Set(klub.map((k) => KLUB[k].liga))];
     if (!liga.length && !timnas && (s.liga !== 'idn' || s.id === 'gn-super-league')) liga.push(s.liga);
+    const pg = daftar(i['dc:creator'] ?? i.author)[0] as unknown, penulis = jurnalisPenulis(bersih(pg && typeof pg === 'object' && 'name' in pg ? pg.name : pg));
+    if (penulis) media = `${penulis.nama}, ${media}`;
     hasil.set(tautan, {
-      tautan, judul: judul.slice(0, 400), sumber: s.id, media: media.slice(0, 80), tier: s.tier, bahasa: s.bahasa,
+      tautan, judul: judul.slice(0, 400), sumber: s.id, media: media.slice(0, 80), tier: tierBerita({ judul, media, klub }, s.tier), bahasa: s.bahasa,
       terbit: new Date(Math.min(w, kini)).toISOString(), klub, liga, timnas, cedera: CEDERA.test(p), tahap: bacaTahap(judul, s.transfer), gambar: s.google ? null : cariGambar(i),
     });
   }

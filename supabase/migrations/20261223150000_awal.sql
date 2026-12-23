@@ -32,7 +32,7 @@ create table public.sumber_status (
   galat text
 );
 
--- Data jadi yang disimpan utuh: 'fpl', 'laga', dan 'riwayat' (catatan pemain tiap pekan).
+-- Data jadi yang disimpan utuh: 'fpl', 'laga', 'riwayat' (catatan pemain tiap pekan), dan 'pemain:<liga>'.
 create table public.simpanan (
   kunci text primary key,
   isi jsonb not null,

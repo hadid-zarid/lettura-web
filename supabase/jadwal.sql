@@ -41,3 +41,13 @@ select cron.schedule('lettura-fpl', '7 * * * *', $$
     body := '{}'::jsonb,
     timeout_milliseconds := 60000);
 $$);
+
+-- Skuad dan statistik pemain sekali sehari, pukul 04.40 WIB.
+select cron.schedule('lettura-pemain', '40 21 * * *', $$
+  select net.http_post(
+    url := (select rtrim(decrypted_secret, '/') from vault.decrypted_secrets where name = 'alamat_situs') || '/api/tugas/pemain',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization',
+      'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'kunci_tugas')),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 60000);
+$$);

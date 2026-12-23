@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Sofia_Sans, Sofia_Sans_Extra_Condensed } from 'next/font/google';
 import Link from 'next/link';
 import { Menu } from '@/komponen/nav';
+import { Segar } from '@/komponen/segar';
 import { Logo } from '@/komponen/logo';
 import './globals.css';
 
@@ -19,6 +20,7 @@ export default function Tata({ children }: { children: React.ReactNode }) {
     <html lang="id" className={`${isi.variable} ${judul.variable}`}>
       <body>
         <header id="nav"><div className="in"><Link className="lg" href="/" aria-label="Lettura, ke Beranda"><Logo /></Link><Menu /></div></header>
+        <Segar />
         <main>{children}</main>
         <footer className="band"><div className="in">
           <p><b>Lettura del Gioco</b> (dibaca let-TU-ra), dari bahasa Italia: membaca permainan.</p>

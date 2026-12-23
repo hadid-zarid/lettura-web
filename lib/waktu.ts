@@ -13,3 +13,5 @@ export const des = (x: number, n = 1) => x.toFixed(n).replace('.', ',');
 export const des2 = (x: number) => des(x, 2);
 export const tanggal = (d: string) => wib(d, { weekday: 'long', day: 'numeric', month: 'long' });
 export const jam = (d: string) => wib(d, { hour: '2-digit', minute: '2-digit' });
+export const tanggalPendek = (d: string) => wib(d, { day: 'numeric', month: 'short' });
+export const tanggalLahir = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('id-ID', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });

@@ -6,7 +6,7 @@ import { ambilPengaturan } from '@/lib/data';
 import { KLUB, KLUB_UTAMA, LIGA } from '@/lib/klub';
 import { klienSesi, pemilikMasuk } from '@/lib/sesi';
 import { basis } from '@/lib/supabase';
-import { jalankanBerita, jalankanFpl, jalankanLaga } from '@/lib/tugas';
+import { jalankanBerita, jalankanFpl, jalankanLaga, jalankanPemain } from '@/lib/tugas';
 
 export const metadata: Metadata = { title: 'Pengaturan' };
 export const dynamic = 'force-dynamic';
@@ -30,7 +30,7 @@ async function ambil(f: FormData) {
   'use server';
   await wajibPemilik();
   let hasil = 'segar';
-  try { const apa = f.get('apa'); await (apa === 'fpl' ? jalankanFpl(true) : apa === 'laga' ? jalankanLaga() : jalankanBerita()); } catch (e) { console.error(e); hasil = 'gagal'; }
+  try { const apa = f.get('apa'); await (apa === 'fpl' ? jalankanFpl(true) : apa === 'laga' ? jalankanLaga() : apa === 'pemain' ? jalankanPemain() : jalankanBerita()); } catch (e) { console.error(e); hasil = 'gagal'; }
   redirect(`/pengaturan?pesan=${hasil}`);
 }
 
@@ -57,7 +57,7 @@ export default async function HalamanPengaturan({ searchParams }: { searchParams
         <div>
           <h2>Ambil data sekarang</h2>
           <p>Biasanya berjalan sendiri. Pakai tombol ini setelah pemasangan, atau kalau datanya terlihat lama.</p>
-          <form action={ambil} className="ctl"><button type="submit" name="apa" value="berita">Ambil berita</button><button type="submit" name="apa" value="laga">Ambil jadwal dan klasemen</button><button type="submit" name="apa" value="fpl">Ambil data FPL</button></form>
+          <form action={ambil} className="ctl"><button type="submit" name="apa" value="berita">Ambil berita</button><button type="submit" name="apa" value="laga">Ambil jadwal dan klasemen</button><button type="submit" name="apa" value="fpl">Ambil data FPL</button><button type="submit" name="apa" value="pemain">Ambil data pemain</button></form>
           <form action={keluar} className="ctl"><button type="submit">Keluar</button></form>
         </div>
       </div>

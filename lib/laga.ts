@@ -13,7 +13,7 @@ export type Baris = { nama: string; k: string | null; main: number; m: number; s
 export type DataLaga = { klasemen: Record<string, Baris[]>; laga: Pertandingan[]; utama: Pertandingan[]; timnas: Pertandingan[] };
 export const KOSONG: DataLaga = { klasemen: {}, laga: [], utama: [], timnas: [] };
 
-const kunci = (nama: string, liga: string) => LAIN[nama] ?? kenaliKlub(nama, liga, 'id').find((k) => !(liga in KODE) || KLUB[k].liga === liga) ?? null;
+export const kunci = (nama: string, liga: string) => LAIN[nama] ?? kenaliKlub(nama, liga, 'id').find((k) => !(liga in KODE) || KLUB[k].liga === liga) ?? null;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 async function api(jalur: string): Promise<any> {

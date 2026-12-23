@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 
-const MENU = [['/', 'Beranda'], ['/radar', 'Radar'], ['/lab', 'Lab'], ['/klub', 'Klub'], ['/timnas', 'Timnas'], ['/tentang', 'Tentang'], ['/pengaturan', 'Pengaturan']];
+const MENU = [['/', 'Beranda'], ['/radar', 'Radar'], ['/lab', 'Lab'], ['/klub', 'Klub'], ['/pemain', 'Pemain'], ['/timnas', 'Timnas'], ['/tentang', 'Tentang'], ['/pengaturan', 'Pengaturan']];
 
 export function Menu() {
   const p = usePathname(), r = useRef<HTMLElement>(null);
