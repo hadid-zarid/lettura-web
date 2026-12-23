@@ -2,10 +2,10 @@ const API = 'https://fantasy.premierleague.com/api';
 
 export type Pemain = {
   id: number; n: string; t: string; pos: number; harga: number; ep: number; form: number; poin: number; menit: number;
-  milik: number; status: string; peluang: number | null; kabar: string; xgi90: number;
+  kode: number; milik: number; status: string; peluang: number | null; kabar: string; xgi90: number;
 };
 export type Laga = { gw: number | null; h: string; a: string; sh: number | null; sa: number | null; ko: string | null; usai: boolean; fh: number; fa: number };
-export type Fpl = { gw: number | null; deadline: string | null; gwTerakhir: number | null; tim: Record<string, string>; pemain: Pemain[]; laga: Laga[] };
+export type Fpl = { gw: number | null; deadline: string | null; gwTerakhir: number | null; tim: Record<string, string>; kode: Record<string, number>; pemain: Pemain[]; laga: Laga[] };
 
 export const POSISI = ['', 'Kiper', 'Bek', 'Gelandang', 'Penyerang'];
 
@@ -25,8 +25,9 @@ export function ringkas(b: any, f: any[]): Fpl {
   return {
     gw: lanjut?.id ?? null, deadline: lanjut?.deadline_time ?? null, gwTerakhir: kini?.id ?? null,
     tim: Object.fromEntries(b.teams.map((t: any) => [t.short_name, t.name])),
+    kode: Object.fromEntries(b.teams.map((t: any) => [t.short_name, t.code])),
     pemain: b.elements.filter((p: any) => !p.removed).map((p: any) => ({
-      id: p.id, n: p.web_name, t: kode[p.team], pos: p.element_type, harga: p.now_cost / 10, ep: Number(p.ep_next) || 0, form: Number(p.form) || 0,
+      id: p.id, kode: p.code, n: p.web_name, t: kode[p.team], pos: p.element_type, harga: p.now_cost / 10, ep: Number(p.ep_next) || 0, form: Number(p.form) || 0,
       poin: p.total_points, menit: p.minutes, milik: Number(p.selected_by_percent) || 0, status: p.status,
       peluang: p.chance_of_playing_next_round, kabar: p.news ?? '', xgi90: Number(p.expected_goal_involvements_per_90) || 0,
     })),
@@ -90,6 +91,9 @@ export async function ambilSkuad(id: number, d: Fpl): Promise<Skuad> {
     xi: ambil(1, 11), cadangan: ambil(12, 15), kapten: p.picks.find((x: any) => x.is_captain)?.element ?? null,
   };
 }
+
+export const fotoPemain = (p: Pemain) => `https://resources.premierleague.com/premierleague25/photos/players/110x140/${p.kode}.png`;
+export const jersey = (d: Fpl, p: Pemain) => `https://fantasy.premierleague.com/dist/img/shirts/standard/shirt_${d.kode[p.t]}${p.pos === 1 ? '_1' : ''}-110.webp`;
 
 /** XI terbaik menurut poin harapan FPL, dengan aturan formasi: 1 kiper, 3–5 bek, 2–5 gelandang, 1–3 penyerang. */
 export function xiTerbaik(semua: Pemain[]): { xi: Pemain[]; cadangan: Pemain[]; total: number } {

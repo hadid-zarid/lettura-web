@@ -31,7 +31,7 @@ Tanpa `SITUS_TERKUNCI`, siapa pun yang tahu alamatnya bisa membaca halaman berit
 ## 3. Isi data pertama
 
 1. Buka `/masuk` di situs Anda, lalu masuk.
-2. Di Pengaturan, isi ID tim FPL, lalu klik **Ambil berita** dan **Ambil data FPL**.
+2. Di Pengaturan, isi ID tim FPL, lalu klik ketiga tombol di **Ambil data sekarang**.
 3. Buka halaman **Tentang**. Di sana terlihat sumber mana yang terbaca dari server Vercel dan alasan yang gagal.
 
 ## 4. Jadwal otomatis

@@ -22,6 +22,16 @@ select cron.schedule('lettura-berita', '*/30 * * * *', $$
     timeout_milliseconds := 60000);
 $$);
 
+-- Jadwal, hasil, dan klasemen tiap jam.
+select cron.schedule('lettura-laga', '17 * * * *', $$
+  select net.http_post(
+    url := (select rtrim(decrypted_secret, '/') from vault.decrypted_secrets where name = 'alamat_situs') || '/api/tugas/laga',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization',
+      'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'kunci_tugas')),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 60000);
+$$);
+
 -- FPL dipanggil tiap jam. Situs sendiri yang melewatinya bila data belum 6 jam dan deadline masih lebih dari 24 jam.
 select cron.schedule('lettura-fpl', '7 * * * *', $$
   select net.http_post(

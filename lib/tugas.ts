@@ -1,6 +1,7 @@
 import 'server-only';
 import { ambilUmpan } from './baca';
 import { ambilFpl, perluSegar, type Fpl } from './fpl';
+import { ambilLaga, KOSONG, type DataLaga } from './laga';
 import { SUMBER } from './sumber';
 import { basis } from './supabase';
 
@@ -41,13 +42,21 @@ export const jalankanBerita = () => catat('berita', async () => {
 });
 
 export async function jalankanFpl(paksa = false): Promise<{ catatan: string }> {
-  const db = basis(), r = await db.from('fpl').select('diperbarui, deadline:isi->>deadline').eq('kunci', 'ringkas').maybeSingle();
+  const db = basis(), r = await db.from('simpanan').select('diperbarui, deadline:isi->>deadline').eq('kunci', 'fpl').maybeSingle();
   cek(r);
   const lama = r.data as { diperbarui: string; deadline: string | null } | null;
   if (!paksa && lama && !perluSegar(lama.diperbarui, lama.deadline)) return { catatan: 'dilewati, data masih baru' };
   return catat('fpl', async () => {
     const isi: Fpl = await ambilFpl();
-    cek(await db.from('fpl').upsert({ kunci: 'ringkas', isi, diperbarui: new Date().toISOString() }));
+    cek(await db.from('simpanan').upsert({ kunci: 'fpl', isi, diperbarui: new Date().toISOString() }));
     return { catatan: `${isi.pemain.length} pemain, GW berikutnya ${isi.gw ?? '-'}` };
   });
 }
+
+export const jalankanLaga = () => catat('laga', async () => {
+  const db = basis(), r = await db.from('simpanan').select('isi').eq('kunci', 'laga').maybeSingle();
+  cek(r);
+  const { isi, gagal } = await ambilLaga((r.data as { isi: DataLaga } | null)?.isi ?? KOSONG);
+  cek(await db.from('simpanan').upsert({ kunci: 'laga', isi, diperbarui: new Date().toISOString() }));
+  return { catatan: `${Object.keys(isi.klasemen).length} klasemen, ${isi.laga.length} laga${gagal ? `, ${gagal} permintaan gagal` : ''}` };
+});

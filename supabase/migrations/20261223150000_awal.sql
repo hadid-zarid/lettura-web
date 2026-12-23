@@ -14,6 +14,7 @@ create table public.berita (
   liga text[] not null default '{}',
   timnas boolean not null default false,
   cedera boolean not null default false,
+  gambar text,
   tahap smallint not null default 0 check (tahap between 0 and 7),
   dibuat timestamptz not null default now()
 );
@@ -31,7 +32,8 @@ create table public.sumber_status (
   galat text
 );
 
-create table public.fpl (
+-- Data jadi yang disimpan utuh: 'fpl' dan 'laga'.
+create table public.simpanan (
   kunci text primary key,
   isi jsonb not null,
   diperbarui timestamptz not null default now()
@@ -55,10 +57,10 @@ create index tugas_log_idx on public.tugas_log (tugas, selesai desc);
 
 alter table public.berita enable row level security;
 alter table public.sumber_status enable row level security;
-alter table public.fpl enable row level security;
+alter table public.simpanan enable row level security;
 alter table public.pengaturan enable row level security;
 alter table public.tugas_log enable row level security;
 
-revoke all on public.berita, public.sumber_status, public.fpl, public.pengaturan, public.tugas_log from anon, authenticated;
-grant select, insert, update, delete on public.berita, public.sumber_status, public.fpl, public.pengaturan, public.tugas_log to service_role;
+revoke all on public.berita, public.sumber_status, public.simpanan, public.pengaturan, public.tugas_log from anon, authenticated;
+grant select, insert, update, delete on public.berita, public.sumber_status, public.simpanan, public.pengaturan, public.tugas_log to service_role;
 grant usage on all sequences in schema public to service_role;

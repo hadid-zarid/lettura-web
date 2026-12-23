@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Band, Garis, Logo } from '@/komponen/ui';
+import { Gambar } from '@/komponen/gambar';
+import { Logo } from '@/komponen/logo';
+import { Band, Lambang, Poster } from '@/komponen/ui';
 import { ambilFplTersimpan, ambilPengaturan } from '@/lib/data';
-import { ambilSkuad, jadwalTermudah, POSISI, xiTerbaik, type Pemain, type Skuad } from '@/lib/fpl';
+import { ambilSkuad, fotoPemain, jadwalTermudah, jersey, POSISI, xiTerbaik, type Fpl, type Pemain, type Skuad } from '@/lib/fpl';
 import { klubDariFpl } from '@/lib/klub';
 import { des, lalu, lengkap, sisa } from '@/lib/waktu';
 
@@ -11,16 +13,19 @@ export const dynamic = 'force-dynamic';
 
 const Kondisi = ({ p }: { p: Pemain }) => (p.kabar ? <span className={`t ${p.peluang === 0 || 'iusn'.includes(p.status) ? 'r' : 'w2'}`} title={p.kabar}>{p.peluang == null ? 'dicek' : `${p.peluang}%`}</span> : null);
 
-function Susunan({ s }: { s: Skuad }) {
+function Orang({ d, p, kapten }: { d: Fpl; p: Pemain; kapten?: boolean }) {
+  return <div className="org">{kapten && <b className="kptn" title="Kapten">K</b>}<Gambar src={jersey(d, p)} w={66} h={87} /><span>{p.n}</span><i>{des(p.ep)}</i></div>;
+}
+
+function Susunan({ s, d }: { s: Skuad; d: Fpl }) {
   const { xi, cadangan, total } = xiTerbaik([...s.xi, ...s.cadangan]);
   const kap = xi.slice().sort((a, b) => b.ep - a.ep);
   return (
     <div className="g2 kiri">
-      <div className="xi" role="img" aria-label={`Susunan terbaik: ${xi.map((p) => p.n).join(', ')}`}>
-        {[1, 2, 3, 4].map((q) => (
-          <div className="br" key={q}>{xi.filter((p) => p.pos === q).map((p) => <div className="org" key={p.id}><b>{des(p.ep)}</b>{p.n}{p.id === kap[0]?.id && <span className="kpt1">K</span>}<i>{p.t}</i></div>)}</div>
-        ))}
-        <div className="cad">{cadangan.map((p) => <div className="org" key={p.id}><b>{des(p.ep)}</b>{p.n}<i>{p.t}</i></div>)}</div>
+      <div className="xi">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke="#7ea3e4" strokeOpacity=".55" aria-hidden="true"><path vectorEffect="non-scaling-stroke" strokeWidth="2" d="M3 0h94v100H3zM25 0v15h50V0M25 100V86h50v14M3 50h94" /></svg>
+        {[1, 2, 3, 4].map((q) => <div className="br" key={q}>{xi.filter((p) => p.pos === q).map((p) => <Orang key={p.id} d={d} p={p} kapten={p.id === kap[0]?.id} />)}</div>)}
+        <div className="cad">{cadangan.map((p) => <Orang key={p.id} d={d} p={p} />)}</div>
       </div>
       <div>
         <h3>{s.nama}</h3>
@@ -48,41 +53,38 @@ export default async function Lab({ searchParams }: { searchParams: Promise<{ ti
   const jadwal = jadwalTermudah(d), gws = d.gw ? [0, 1, 2, 3, 4].map((x) => d.gw! + x).filter((x) => x <= 38) : [];
   return (
     <>
-      <section className="band lap poster"><Garis /><div className="in" style={{ position: 'relative' }}>
-        <div className="lab1"><Logo lab /></div>
+      <Poster stadion={d.gw ? klubDariFpl(d.laga.filter((l) => l.gw === d.gw && l.ko).sort((a, b) => a.ko!.localeCompare(b.ko!))[0]?.h ?? '') ?? 'arsenal' : 'arsenal'}>
+        <div className="lab1" style={{ marginBottom: 22 }}><Logo lab /></div>
         {d.gw && d.deadline ? <><h1>GW{d.gw}: {sisa(d.deadline)}</h1><p style={{ marginTop: 16, fontSize: 18 }}>Deadline {lengkap(d.deadline)}</p></> : <h1>Musim sudah selesai</h1>}
         <small>Data FPL diperbarui {lalu(simpan.diperbarui)}.</small>
-      </div></section>
+      </Poster>
       <Band id="skuad">
         <h2>Susunan terbaik dari skuad</h2>
         <p>Dipilih dari 15 pemain menurut poin harapan FPL. Transfer yang dibuat setelah deadline terakhir belum terlihat, karena FPL baru membukanya setelah deadline berikutnya.</p>
         <form className="ctl" action="/lab"><input name="tim" inputMode="numeric" pattern="[0-9]+" defaultValue={id ?? ''} placeholder="Contoh: 1234567" aria-label="ID tim FPL" required /><button type="submit">Tampilkan</button></form>
         {galat && <p className="pesan" role="alert">{galat}</p>}
-        {skuad && <Susunan s={skuad} />}
+        {skuad && <Susunan s={skuad} d={d} />}
         {!id && !galat && <p className="mut">ID tim ada di alamat halaman Points di situs FPL: /entry/<b>ID</b>/event/…</p>}
       </Band>
       <Band id="teratas">
         <h2>Pemain teratas per posisi</h2>
-        <p>Angka “Harapan” adalah poin harapan dari FPL untuk GW berikutnya, bukan proyeksi Lettura. Angka FPL sangat mengikuti form, jadi pemain yang baru meledak sering terlihat terlalu bagus.</p>
-        <div className="g2">
-          {[1, 2, 3, 4].map((q) => (
-            <div key={q}><h3>{POSISI[q]}</h3><div className="scroll"><table>
-              <thead><tr><th>Pemain</th><th className="n">Harga</th><th className="n">Harapan</th><th className="n">Form</th><th className="n">{q < 3 ? 'Dimiliki' : 'xGI/90'}</th></tr></thead>
-              <tbody>{d.pemain.filter((p) => p.pos === q).sort((a, b) => b.ep - a.ep || b.poin - a.poin).slice(0, 8).map((p) => (
-                <tr key={p.id}><td><b>{p.n}</b> <small>{p.t}</small> <Kondisi p={p} /></td><td className="n">{des(p.harga)}</td><td className="n"><b>{des(p.ep)}</b></td><td className="n">{des(p.form)}</td><td className="n">{q < 3 ? `${des(p.milik)}%` : des(p.xgi90, 2)}</td></tr>
-              ))}</tbody>
-            </table></div></div>
-          ))}
+        <p>Angka besarnya adalah poin harapan dari FPL untuk GW berikutnya, bukan proyeksi Lettura. Angka FPL sangat mengikuti form, jadi pemain yang baru meledak sering terlihat terlalu bagus.</p>
+        <div className="tops">
+          {[1, 2, 3, 4].map((q) => { const [u, ...lain] = d.pemain.filter((p) => p.pos === q).sort((a, b) => b.ep - a.ep || b.poin - a.poin).slice(0, 7); return u && (
+            <div key={q}><h3>{POSISI[q]}</h3>
+              <div className="top1"><div><b>{des(u.ep)}</b><strong>{u.n}</strong> <Kondisi p={u} /><br /><small>{d.tim[u.t]}, £{des(u.harga)} juta, dimiliki {des(u.milik)}%</small></div><Gambar src={fotoPemain(u)} w={110} h={140} /></div>
+              <ul>{lain.map((p) => <li className="tp" key={p.id}><Gambar src={jersey(d, p)} w={30} h={40} ganti={<span />} /><span><strong>{p.n}</strong> <Kondisi p={p} /><small>{p.t}, £{des(p.harga)} juta, dimiliki {des(p.milik)}%</small></span><b>{des(p.ep)}</b></li>)}</ul></div>
+          ); })}
         </div>
       </Band>
       {gws.length > 0 && (
         <Band id="jadwal">
           <h2>Jadwal termudah, GW{gws[0]}–{gws[gws.length - 1]}</h2>
           <p>Diurutkan dari rata-rata tingkat kesulitan FPL (1 termudah, 5 tersulit). K berarti kandang, T tandang.</p>
-          <div className="scroll"><table>
+          <div className="scroll"><table className="jdw">
             <thead><tr><th>Klub</th>{gws.map((g) => <th key={g}>GW{g}</th>)}<th className="n">Rata-rata</th></tr></thead>
             <tbody>{jadwal.map((j) => { const k = klubDariFpl(j.t); return (
-              <tr key={j.t}><td>{k ? <Link href={`/klub/${k}`}>{d.tim[j.t]}</Link> : d.tim[j.t]}</td>
+              <tr key={j.t}><td>{k ? <Link href={`/klub/${k}`}><Lambang k={k} w={28} />{d.tim[j.t]}</Link> : d.tim[j.t]}</td>
                 {gws.map((g) => <td key={g}>{j.laga.filter((l) => l.gw === g).map((l, i) => <span key={i} className={`sul s${l.sulit}`} title={`Kesulitan ${l.sulit}`}>{l.lawan} {l.kandang ? 'K' : 'T'}</span>)}{!j.laga.some((l) => l.gw === g) && <span className="mut">libur</span>}</td>)}
                 <td className="n">{j.laga.length ? des(j.rata) : '-'}</td></tr>
             ); })}</tbody>

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Sofia_Sans, Sofia_Sans_Extra_Condensed } from 'next/font/google';
 import Link from 'next/link';
 import { Menu } from '@/komponen/nav';
-import { Logo } from '@/komponen/ui';
+import { Logo } from '@/komponen/logo';
 import './globals.css';
 
 const isi = Sofia_Sans({ subsets: ['latin', 'latin-ext'], variable: '--huruf-isi' });

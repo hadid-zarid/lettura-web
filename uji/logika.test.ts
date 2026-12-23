@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bacaTahap, bacaUmpan, tanpaKembar } from '../lib/baca.ts';
+import { bacaTahap, besarkan, bacaUmpan, tanpaKembar } from '../lib/baca.ts';
 import { jadwalTermudah, klasemen, perluSegar, xiTerbaik, type Fpl, type Pemain } from '../lib/fpl.ts';
 import { kenaliKlub } from '../lib/klub.ts';
 import type { Sumber } from '../lib/sumber.ts';
@@ -55,7 +55,7 @@ test('jadwal pengambilan FPL', () => {
   assert.equal(perluSegar(jam(-0.5), jam(20), kini), false);
 });
 
-const p = (id: number, pos: number, ep: number): Pemain => ({ id, pos, ep, n: `p${id}`, t: 'A', harga: 5, form: 0, poin: 0, menit: 0, milik: 0, status: 'a', peluang: null, kabar: '', xgi90: 0 });
+const p = (id: number, pos: number, ep: number): Pemain => ({ id, kode: id, pos, ep, n: `p${id}`, t: 'A', harga: 5, form: 0, poin: 0, menit: 0, milik: 0, status: 'a', peluang: null, kabar: '', xgi90: 0 });
 test('XI terbaik mematuhi formasi', () => {
   const s = [p(1, 1, 4), p(2, 1, 3), p(3, 2, 1), p(4, 2, 1), p(5, 2, 1), p(6, 2, 0), p(7, 2, 0), p(8, 3, 9), p(9, 3, 8), p(10, 3, 7), p(11, 3, 6), p(12, 3, 5), p(13, 4, 9), p(14, 4, 8), p(15, 4, 2)];
   const h = xiTerbaik(s);
@@ -66,7 +66,17 @@ test('XI terbaik mematuhi formasi', () => {
 
 test('klasemen dan jadwal termudah', () => {
   const l = { gw: 1, ko: null, fh: 2, fa: 4 };
-  const d: Fpl = { gw: 2, deadline: null, gwTerakhir: 1, tim: { A: 'A', B: 'B', C: 'C' }, pemain: [], laga: [{ ...l, h: 'A', a: 'B', sh: 2, sa: 0, usai: true }, { ...l, gw: 2, h: 'B', a: 'A', sh: null, sa: null, usai: false }] };
+  const d: Fpl = { gw: 2, deadline: null, gwTerakhir: 1, tim: { A: 'A', B: 'B', C: 'C' }, kode: {}, pemain: [], laga: [{ ...l, h: 'A', a: 'B', sh: 2, sa: 0, usai: true }, { ...l, gw: 2, h: 'B', a: 'A', sh: null, sa: null, usai: false }] };
   assert.deepEqual(klasemen(d).map((x) => [x.t, x.poin]), [['A', 3], ['C', 0], ['B', 0]]);
   assert.deepEqual(jadwalTermudah(d).map((x) => x.t), ['B', 'A', 'C']);
+});
+
+test('transfer yang dulu terlewat dan foto yang diperbesar', () => {
+  assert.equal(bacaTahap("Frosinone, Paulos Abraham è arrivato a Villa Stuart: iniziate le visite mediche dell'attaccante"), 6);
+  assert.equal(bacaTahap('Man Utd tipped to sign Jarrad Branthwaite in January on one condition'), 1);
+  assert.equal(bacaTahap("Six members of Maradona's medical team guilty of contributing to his death"), 0);
+  assert.equal(bacaTahap('Brighton latest: Dunk signs one-year contract extension'), 0);
+  assert.equal(besarkan('https://ichef.bbci.co.uk/ace/standard/240/a.jpg'), 'https://ichef.bbci.co.uk/ace/standard/800/a.jpg');
+  assert.equal(besarkan('https://x.test/uploads/2026/a-150x150.jpg'), 'https://x.test/uploads/2026/a.jpg');
+  assert.equal(besarkan('https://x.test/uploads/2026/a-414x276.jpg'), 'https://x.test/uploads/2026/a-414x276.jpg');
 });

@@ -1,6 +1,6 @@
 import data from './klub.json' with { type: 'json' };
 
-export type Klub = { nama: string; liga: string; w1: string; w2: string; fpl?: string };
+export type Klub = { nama: string; liga: string; w1: string; w2: string; fpl?: string; stadion?: string; foto?: string; kapasitas?: number; berdiri?: number; julukan?: string };
 export const KLUB = data as Record<string, Klub>;
 export const KLUB_UTAMA = 'real-madrid';
 
@@ -55,6 +55,11 @@ export function kenaliKlub(judul: string, liga: string, bahasa: string): string[
     return (p.liga === liga && p.k !== 'man-utd' ? p.longgar : p.ketat).test(t) || (bahasa === 'id' && p.k !== 'man-utd' && p.k !== 'como' && p.longgar.test(t));
   }).map((p) => p.k);
 }
+
+const WIKI = 'https://upload.wikimedia.org/wikipedia/';
+/** Logo disimpan di situs sendiri: Wikimedia menolak bila puluhan gambar diminta sekaligus. */
+export const logoKlub = (k: string) => (Object.hasOwn(KLUB, k) ? `/logo/${k}.webp` : undefined);
+export const fotoStadion = (k: string) => { const u = KLUB[k]?.foto; return u && (u.startsWith('http') ? u : WIKI + u); };
 
 export const namaKlub = (k: string) => KLUB[k]?.nama ?? k;
 export const klubDariFpl = (kode: string) => Object.keys(KLUB).find((k) => KLUB[k].fpl === kode);

@@ -2,13 +2,14 @@ import 'server-only';
 import { cache } from 'react';
 import type { Berita } from './baca';
 import type { Fpl } from './fpl';
+import { KOSONG, type DataLaga } from './laga';
 import { basis } from './supabase';
 
 export type BeritaDb = Berita & { id: number };
 export type Saring = { klub?: string; liga?: string[]; timnas?: boolean; cedera?: boolean; transfer?: boolean; hari?: number; n?: number };
 
 export async function ambilBerita(f: Saring = {}): Promise<BeritaDb[]> {
-  let q = basis().from('berita').select('id, tautan, judul, sumber, media, tier, bahasa, terbit, klub, liga, timnas, cedera, tahap')
+  let q = basis().from('berita').select('id, tautan, judul, sumber, media, tier, bahasa, terbit, klub, liga, timnas, cedera, tahap, gambar')
     .gte('terbit', new Date(Date.now() - (f.hari ?? 7) * 864e5).toISOString());
   if (f.klub) q = q.contains('klub', [f.klub]);
   if (f.liga) q = q.overlaps('liga', f.liga);
@@ -27,9 +28,15 @@ export const urutPenting = <T extends Berita>(a: T[]) => {
 };
 
 export const ambilFplTersimpan = cache(async (): Promise<{ isi: Fpl; diperbarui: string } | null> => {
-  const { data, error } = await basis().from('fpl').select('isi, diperbarui').eq('kunci', 'ringkas').maybeSingle();
+  const { data, error } = await basis().from('simpanan').select('isi, diperbarui').eq('kunci', 'fpl').maybeSingle();
   if (error) throw new Error(error.message);
   return data as { isi: Fpl; diperbarui: string } | null;
+});
+
+export const ambilLagaTersimpan = cache(async (): Promise<DataLaga> => {
+  const { data, error } = await basis().from('simpanan').select('isi').eq('kunci', 'laga').maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as { isi: DataLaga } | null)?.isi ?? KOSONG;
 });
 
 export type Pengaturan = { id_tim: number | null; klub_pantau: string[] };

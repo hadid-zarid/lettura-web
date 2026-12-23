@@ -4,7 +4,7 @@ import type { Sumber } from './sumber.ts';
 
 export type Berita = {
   tautan: string; judul: string; sumber: string; media: string; tier: number; bahasa: string; terbit: string;
-  klub: string[]; liga: string[]; timnas: boolean; cedera: boolean; tahap: number;
+  klub: string[]; liga: string[]; timnas: boolean; cedera: boolean; tahap: number; gambar: string | null;
 };
 
 export const TAHAP = ['', 'Dikaitkan', 'Diminati', 'Negosiasi', 'Tawaran masuk', 'Sepakat', 'Tes medis', 'Resmi'];
@@ -37,8 +37,8 @@ const TAHAPAN: [number, RegExp][] = [
   [5, /\b(here we go|done deal|(agrees?|agreed) (a |an |the )?(\S+ )?(deal|fee|terms|transfer|move|personal terms)|agree[sd]? to (join|sign)|reach(es|ed)? (an? )?(full |verbal |total )?agreement|(deal|fee|terms|move|transfer) (is |has been )?agreed|acuerdo (total|cerrado|con|por)|accordo (raggiunto|totale|con|per)|accord (trouve|total|avec)|einigung|sepakat (gabung|harga|dengan|transfer)|capai kesepakatan)\b/i],
   [4, /\b(bids?(?! to\b)|offers? (of|for|from|worth|accepted|rejected|made|tabled|submitted)|(an?|new|final|opening|improved|first|formal|[£€]\S+) offer|oferta|offerta|offre|angebot|tawaran|ajukan|menawar)\b/i],
   [3, /\b(talks|negotiat\w*|negocia\w*|trattativ\w*|negociation\w*|verhandl\w*|negosiasi|pembicaraan|discussions)\b/i],
-  [2, /\b(interest(ed)?|targets?|targeting|wants?|eye(s|ing)?|monitor\w*|pursu\w*|chase|race (for|to)|keen on|interes\w*|quiere|pretende|obiettivo|piace|vuole|piste|vise|interesse|incar\w*|minat\w*|bidik\w*|buru|lirik)\b/i],
-  [1, /\b(link(s|ed) (with|to)|rumou?rs?|rumor\w*|gossip|could (join|leave|sign)|set to (join|leave|sign)|suena|vicino a|dikaitkan|dirumorkan|dikabarkan (gabung|pindah|ke))\b/i],
+  [2, /\b(interest(ed)?|targets?|targeting|wants?|eye(s|ing)?|monitor\w*|pursu\w*|chase|race (for|to)|keen on|interes\w*|quiere|pretende|obiettivo|piace|vuole|piste|vise|interesse|(moves?|decision|plans?) to sign|incar\w*|minat\w*|bidik\w*|buru|lirik)\b/i],
+  [1, /\b(link(s|ed) (with|to)|rumou?rs?|rumor\w*|gossip|could (join|leave|sign)|set to (join|leave|sign)|(tipped|willing|favou?rites?|chance|opportunity) to sign|suena|vicino a|dikaitkan|dirumorkan|dikabarkan (gabung|pindah|ke))\b/i],
 ];
 
 /** Berita pelatih dan direktur memakai kata yang sama dengan transfer pemain, tetapi bukan transfer pemain. */
@@ -52,9 +52,27 @@ export function bacaTahap(judul: string, sumberTransfer = false): number {
   let t0 = TAHAPAN.find(([, p]) => p.test(t))?.[0] ?? 0;
   if (t0 === 7 && /\bagree[sd]? to (join|sign)\b/i.test(t)) t0 = 5;
   if (t0 >= 3 && t0 <= 5 && ANDAI.test(t)) t0 = 2;
+  if (t0 === 6 && /visite mediche|tes medis|medizincheck|reconocimiento medico/i.test(t)) return 6;
   if (t0 >= 6) return t0 === 6 && !TRANSFER.test(t) && !sumberTransfer ? 0 : t0;
   if (t0 >= 1) return sumberTransfer || TRANSFER.test(t) || /here we go/i.test(t) ? t0 : 0;
   return sumberTransfer && TRANSFER.test(t) ? 1 : 0;
+}
+
+/** Beberapa media hanya mencantumkan foto kecil, padahal ukuran lebih besarnya ada di alamat yang sama. */
+export const besarkan = (u: string) => u.replace(/(ichef\.bbci\.co\.uk\/ace\/standard\/)240\//, '$1800/').replace(/(estaticos-marca\.com\/.+)_150x0\./, '$1_660x0.')
+  .replace(/(akcdn\.detik\.net\.id\/.+[?&]w=)360\b/, '$1700').replace(/(\/uploads\/.+)-[12]\d\dx[12]\d\d(\.\w+)$/, '$1$2');
+
+/** Foto yang disertakan media di RSS-nya sendiri. Yang terlebar dipilih, dan hanya https. */
+function cariGambar(i: Record<string, unknown>): string | null {
+  type Isi = Record<string, unknown>;
+  const grup = daftar<Isi>(i['media:group'] as Isi).flatMap((g) => daftar<Isi>(g['media:content'] as Isi));
+  const calon = [...daftar<Isi>(i['media:content'] as Isi), ...grup, ...daftar<Isi>(i.enclosure as Isi), ...daftar<Isi>(i['media:thumbnail'] as Isi)]
+    .filter((x) => x && typeof x === 'object' && !/video|audio/.test(`${x['@type'] ?? ''}${x['@medium'] ?? ''}`))
+    .map((x) => ({ u: buka(String(x['@url'] ?? '')), w: Number(x['@width']) || 0 })).filter((x) => /^https:\/\//.test(x.u) && !/\.(mp4|m3u8|mp3)\b/.test(x.u));
+  const muat = calon.filter((x) => x.w <= 1400).sort((a, b) => b.w - a.w)[0] ?? calon[0];
+  const dalam = /<img[^>]+src=["'](https:\/\/[^"']+)/i.exec(buka(teks(i['content:encoded'] ?? '') || teks(i.description ?? '') || teks(i.content ?? '')))?.[1];
+  const u = muat?.u ?? (dalam && !/pixel|feedburner|1x1/.test(dalam) ? buka(dalam) : null);
+  return u && u.length < 1000 ? besarkan(u) : null;
 }
 
 export function bacaUmpan(xml: string, s: Sumber, kini = Date.now()): Berita[] {
@@ -89,7 +107,7 @@ export function bacaUmpan(xml: string, s: Sumber, kini = Date.now()): Berita[] {
     if (!liga.length && !timnas && (s.liga !== 'idn' || s.id === 'gn-super-league')) liga.push(s.liga);
     hasil.set(tautan, {
       tautan, judul: judul.slice(0, 400), sumber: s.id, media: media.slice(0, 80), tier: s.tier, bahasa: s.bahasa,
-      terbit: new Date(Math.min(w, kini)).toISOString(), klub, liga, timnas, cedera: CEDERA.test(p), tahap: bacaTahap(judul, s.transfer),
+      terbit: new Date(Math.min(w, kini)).toISOString(), klub, liga, timnas, cedera: CEDERA.test(p), tahap: bacaTahap(judul, s.transfer), gambar: s.google ? null : cariGambar(i),
     });
   }
   return [...hasil.values()];
