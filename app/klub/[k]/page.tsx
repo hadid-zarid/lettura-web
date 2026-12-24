@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { DataSeo } from '@/komponen/data-seo';
+import { dataKlub, seo } from '@/lib/seo';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Gambar } from '@/komponen/gambar';
@@ -16,7 +18,7 @@ export const dynamic = 'force-dynamic';
 type P = { params: Promise<{ k: string }> };
 const ada = (k: string) => Object.hasOwn(KLUB, k);
 
-export async function generateMetadata({ params }: P): Promise<Metadata> { const { k } = await params; return { title: ada(k) ? KLUB[k].nama : 'Klub' }; }
+export async function generateMetadata({ params }: P): Promise<Metadata> { const { k } = await params; if (!ada(k)) return { title: 'Klub' }; const n = KLUB[k].nama; return seo({ judul: `${n}: berita, jadwal, dan rumor transfer`, uraian: `Berita terbaru ${n}, jadwal dan hasil laga, posisi di klasemen ${LIGA[KLUB[k].liga]}, kabar cedera, rumor transfer, dan daftar pemain.`, jalur: `/klub/${k}` }); }
 
 export default async function HalamanKlub({ params }: P) {
   const { k } = await params;
@@ -28,6 +30,7 @@ export default async function HalamanKlub({ params }: P) {
   const pemain = fpl ? fpl.isi.pemain.filter((p) => p.t === v.fpl) : [], andalan = pemain.slice().sort((x, y) => y.poin - x.poin).slice(0, 3), absen = pemain.filter((p) => p.kabar && 'ids'.includes(p.status) && p.menit > 0);
   return (
     <>
+      <DataSeo isi={dataKlub(k)} />
       <Poster stadion={k}>
         <div className="kepk"><span className="plt"><Lambang k={k} w={150} /></span><div><h1>{v.nama}</h1><p style={{ marginTop: 12, fontSize: 18 }}>{v.julukan && `${v.julukan}, `}<Link href={`/klub?liga=${v.liga}`}>{LIGA[v.liga]}</Link></p></div></div>
         <dl className="fakta">

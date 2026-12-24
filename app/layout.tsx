@@ -6,15 +6,17 @@ import { Menu } from '@/komponen/nav';
 import { Pindah } from '@/komponen/pindah';
 import { Segar } from '@/komponen/segar';
 import { Logo } from '@/komponen/logo';
+import { ALAMAT, bolehIndeks } from '@/lib/seo';
 import './globals.css';
 
 const isi = Sofia_Sans({ subsets: ['latin', 'latin-ext'], variable: '--huruf-isi' });
 const judul = Sofia_Sans_Extra_Condensed({ subsets: ['latin', 'latin-ext'], variable: '--huruf-judul' });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(ALAMAT),
   title: { default: 'Lettura', template: '%s · Lettura' },
-  description: 'Berita, rumor transfer, dan alat bantu FPL.',
-  robots: { index: false, follow: false },
+  description: 'Berita bola, rumor transfer, dan proyeksi FPL.',
+  robots: bolehIndeks() ? undefined : { index: false, follow: false },
 };
 
 export default function Tata({ children }: { children: React.ReactNode }) {

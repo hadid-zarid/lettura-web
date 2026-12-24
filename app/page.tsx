@@ -1,3 +1,6 @@
+import type { Metadata } from 'next';
+import { DataSeo } from '@/komponen/data-seo';
+import { dataSitus, seo } from '@/lib/seo';
 import Link from 'next/link';
 import { Gambar } from '@/komponen/gambar';
 import { Logo } from '@/komponen/logo';
@@ -10,6 +13,8 @@ import { urutLettura } from '@/lib/proyeksi';
 import { berikut, terakhir, type Pertandingan } from '@/lib/laga';
 import { des, jam, lengkap, pendek, sisa, tanggal } from '@/lib/waktu';
 
+const JUDUL = 'Lettura: berita bola, rumor transfer, dan proyeksi FPL';
+export const metadata: Metadata = { ...seo({ judul: JUDUL, uraian: 'Berita Real Madrid, liga top Eropa, BRI Super League, dan Timnas Indonesia, ditambah rumor transfer serta proyeksi poin FPL.', jalur: '/' }), title: { absolute: JUDUL } };
 export const dynamic = 'force-dynamic';
 const EROPA = ['eng', 'esp', 'ita', 'ger', 'fra'];
 const GBK = 'https://upload.wikimedia.org/wikipedia/en/thumb/7/7a/Asian_Games_2018_GBK_Stadium_10.jpg/960px-Asian_Games_2018_GBK_Stadium_10.jpg';
@@ -43,6 +48,7 @@ export default async function Beranda() {
   const dalam = (kl: string) => { const a = urutPenting(eropa.filter((b) => b.liga.includes(kl) && !b.klub.includes(KLUB_UTAMA))), ada = (b: (typeof a)[number]) => b.klub.some((k) => KLUB[k]?.liga === kl); return tanpaKembar([...a.filter(ada), ...a.filter((b) => !ada(b))], 7); };
   return (
     <>
+      <DataSeo isi={dataSitus()} />
       <Poster stadion={l?.h.k && KLUB[l.h.k].foto ? l.h.k : KLUB_UTAMA}>
         {l ? <>
           <p className="kpt"><b>{l.lomba}</b> {tanggal(l.d)}{l.tempat && `, ${l.tempat}`}</p>

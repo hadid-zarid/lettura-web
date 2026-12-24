@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
+import { seo } from '@/lib/seo';
 import { redirect } from 'next/navigation';
 import { Band } from '@/komponen/ui';
 import { emailPemilik, klienSesi, pemilikMasuk } from '@/lib/sesi';
 
-export const metadata: Metadata = { title: 'Masuk' };
+export const metadata: Metadata = seo({ judul: 'Masuk', uraian: 'Halaman masuk pemilik.', jalur: '/masuk', indeks: false });
 export const dynamic = 'force-dynamic';
 
 async function masuk(f: FormData) {

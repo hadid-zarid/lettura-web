@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
+import { seo } from '@/lib/seo';
 import { Band } from '@/komponen/ui';
 import { ambilFplTersimpan, ambilStatus } from '@/lib/data';
 import { SUMBER } from '@/lib/sumber';
 import { lalu } from '@/lib/waktu';
 
-export const metadata: Metadata = { title: 'Tentang' };
+export const metadata: Metadata = seo({ judul: 'Sumber berita dan data', uraian: 'Daftar media dan sumber data yang dibaca Lettura, dan kapan terakhir diperbarui.', jalur: '/tentang' });
 export const dynamic = 'force-dynamic';
 
 export default async function Tentang() {

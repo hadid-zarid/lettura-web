@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
+import { seo } from '@/lib/seo';
 import { Band, BarisLaga, BeritaUtama, DaftarBerita, Duel, namaSisi, pisahUtama, Poster } from '@/komponen/ui';
 import { tanpaKembar } from '@/lib/baca';
 import { ambilBerita, ambilLagaTersimpan, urutPenting } from '@/lib/data';
 import { berikut } from '@/lib/laga';
 import { jam, lengkap, pendek, sisa } from '@/lib/waktu';
 
-export const metadata: Metadata = { title: 'Timnas' };
+export const metadata: Metadata = seo({ judul: 'Timnas Indonesia: jadwal dan berita', uraian: 'Jadwal laga, hasil, dan berita terbaru Timnas Indonesia dari berbagai media.', jalur: '/timnas' });
 export const dynamic = 'force-dynamic';
 const GBK = 'https://upload.wikimedia.org/wikipedia/en/thumb/7/7a/Asian_Games_2018_GBK_Stadium_10.jpg/960px-Asian_Games_2018_GBK_Stadium_10.jpg';
 

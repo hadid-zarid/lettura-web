@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { seo } from '@/lib/seo';
 import Link from 'next/link';
 import { tautPemain } from '@/komponen/pemain';
 import { KartuRumor } from '@/komponen/rumor';
@@ -9,7 +10,7 @@ import { jurnalisBerita, JURNALIS, kelompokJurnalis, liputan, type Jurnalis } fr
 import { KLUB, KLUB_UTAMA, LIGA, namaKlub } from '@/lib/klub';
 import { kelasSuhu, SUHU, type Rumor } from '@/lib/radar';
 
-export const metadata: Metadata = { title: 'Radar' };
+export const metadata: Metadata = seo({ judul: 'Rumor transfer pemain hari ini', uraian: 'Rumor transfer dari liga top Eropa dan Indonesia, lengkap dengan suhu yang menunjukkan seberapa serius kabarnya dan siapa sumbernya.', jalur: '/radar' });
 export const dynamic = 'force-dynamic';
 
 function DaftarJurnalis({ isi, jumlah }: { isi: Jurnalis[]; jumlah: Map<Jurnalis, number> }) {

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { seo } from '@/lib/seo';
 import Link from 'next/link';
 import { Angka } from '@/komponen/angka';
 import { DaftarPemain, FotoPemain, tautPemain } from '@/komponen/pemain';
@@ -7,7 +8,11 @@ import { ambilPemainLiga } from '@/lib/data';
 import { KLUB, LIGA, namaKlub } from '@/lib/klub';
 import { POSISI, saringPemain, URUT } from '@/lib/pemain';
 
-export const metadata: Metadata = { title: 'Pemain' };
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Cari> }): Promise<Metadata> {
+  const s = await searchParams, liga = typeof s.liga === 'string' && Object.hasOwn(LIGA, s.liga) ? s.liga : '', n = liga ? LIGA[liga] : 'liga top Eropa dan Indonesia';
+  // Hasil saringan dan halaman lanjutan tidak masuk Google, tetapi tautan di dalamnya tetap diikuti.
+  return seo({ judul: `Pemain ${n}: statistik dan pencetak gol`, uraian: `Daftar pemain ${n} musim ini dengan jumlah laga, gol, dan assist. Bisa dicari menurut nama, klub, dan posisi.`, jalur: liga ? `/pemain?liga=${liga}` : '/pemain', indeks: !['klub', 'pos', 'q', 'urut', 'hal'].some((k) => s[k]) });
+}
 export const dynamic = 'force-dynamic';
 const ISI = 48;
 type Cari = Record<string, string | string[] | undefined>;

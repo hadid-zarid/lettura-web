@@ -26,4 +26,4 @@ export async function proxy(req: NextRequest) {
   return terkunci && !sah && !diMasuk ? keMasuk() : res;
 }
 
-export const config = { matcher: ['/((?!_next/|logo/|api/tugas/|icon.svg|favicon.ico).*)'] };
+export const config = { matcher: ['/((?!_next/|logo/|api/tugas/|icon.svg|favicon.ico|robots.txt|sitemap.xml|opengraph-image|google[a-z0-9]+\\.html).*)'] };

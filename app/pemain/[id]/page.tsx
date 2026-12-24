@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { DataSeo } from '@/komponen/data-seo';
+import { dataPemain, jalurPemain, layakIndeks, seo } from '@/lib/seo';
 import { unstable_cache } from 'next/cache';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -24,7 +26,7 @@ async function cari(params: P['params']): Promise<PemainLiga | undefined> {
   try { id = decodeURIComponent(id); } catch { return undefined; }
   return (await ambilPemainLiga(Object.keys(LIGA))).find((p) => p.id === id);
 }
-export async function generateMetadata({ params }: P): Promise<Metadata> { return { title: (await cari(params))?.n ?? 'Pemain' }; }
+export async function generateMetadata({ params }: P): Promise<Metadata> { const p = await cari(params); if (!p) return { title: 'Pemain' }; const k = namaKlub(p.k); return seo({ judul: `${p.n} (${k}): statistik dan berita`, uraian: `Statistik ${p.n} bersama ${k} di ${LIGA[p.l]} musim ini, berita terbaru, kabar cedera, dan rumor transfernya.`, jalur: jalurPemain(p), indeks: layakIndeks(p) }); }
 
 const detail = unstable_cache((id: string, k: string, l: string, tk?: string) => ambilDetail({ id, k, l, tk }), ['detail-pemain'], { revalidate: 3 * 3600 });
 const beritaNama = unstable_cache((p: PemainLiga, kembar: boolean) => ambilBeritaNama(p, kembar), ['berita-pemain'], { revalidate: 1800 });
@@ -101,6 +103,7 @@ export default async function HalamanDetail({ params }: P) {
   const janji = detail(p.id, p.k, p.l, p.tk).catch(() => null), kode = p.l === 'eng' ? /110x140\/(\d+)\.png/.exec(p.foto ?? '')?.[1] : undefined, fpl = kode ? await ambilFplTersimpan().catch(() => null) : null, f = fpl?.isi.pemain.find((x) => x.kode === Number(kode));
   return (
     <>
+      <DataSeo isi={dataPemain(p)} />
       <Poster stadion={p.k}>
         <div className="kepk"><div className="pm-b"><FotoPemain p={p} /></div><div><h1>{p.n}</h1><p className="pm-k"><Link href={`/klub/${p.k}`}><Lambang k={p.k} w={30} />{namaKlub(p.k)}</Link><Link href={`/pemain?liga=${p.l}`}>{LIGA[p.l]}</Link></p></div></div>
         <dl className="fakta">

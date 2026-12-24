@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { seo } from '@/lib/seo';
 import Link from 'next/link';
 import { Gambar } from '@/komponen/gambar';
 import { AsetMentereng, BedaSolio, Cedera, JalanKeTarget, Kapten, Keputusan, Kondisi, LagaPekan, Lapangan, ManajerLain, SeribuTeratas, type BeritaPemain } from '@/komponen/lab';
@@ -16,7 +17,10 @@ import { sebutan } from '@/lib/sebut';
 import { harapanTeratas } from '@/lib/teratas';
 import { des, lalu, lengkap, sisa } from '@/lib/waktu';
 
-export const metadata: Metadata = { title: 'Lab' };
+export async function generateMetadata(): Promise<Metadata> {
+  const gw = (await ambilFplTersimpan().catch(() => null))?.isi.gw, k = gw ? ` GW${gw}` : '';
+  return seo({ judul: `Proyeksi poin FPL${k}: kapten, transfer, dan chip`, uraian: `Proyeksi poin Fantasy Premier League${k}: pilihan kapten, saran transfer dan chip, pemain cedera, serta perkiraan gol tiap laga, dengan alasannya.`, jalur: '/lab' });
+}
 export const dynamic = 'force-dynamic';
 
 const bul = (x: number) => Math.round(x);

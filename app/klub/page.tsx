@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { seo } from '@/lib/seo';
 import Link from 'next/link';
 import { Band, BarisLaga, BeritaUtama, DaftarBerita, Klasemen, Lambang, pisahUtama } from '@/komponen/ui';
 import { tanpaKembar } from '@/lib/baca';
@@ -7,7 +8,12 @@ import { KLUB, LIGA } from '@/lib/klub';
 import { berikut } from '@/lib/laga';
 import { pendek } from '@/lib/waktu';
 
-export const metadata: Metadata = { title: 'Klub' };
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ liga?: string }> }): Promise<Metadata> {
+  const { liga } = await searchParams;
+  if (!liga || !Object.hasOwn(LIGA, liga)) return seo({ judul: 'Klub liga top Eropa dan Indonesia', uraian: 'Pilih klub dari lima liga top Eropa, BRI Super League, dan Liga 2 untuk membaca berita, jadwal, dan rumor transfernya.', jalur: '/klub' });
+  const apa = liga.startsWith('idn') ? 'berita dan jadwal' : 'klasemen, jadwal, dan berita';
+  return seo({ judul: `${LIGA[liga]}: ${apa}`, uraian: `${apa[0].toUpperCase()}${apa.slice(1)} ${LIGA[liga]} musim ini, lengkap dengan halaman tiap klub.`, jalur: `/klub?liga=${liga}` });
+}
 export const dynamic = 'force-dynamic';
 
 const Kisi = ({ l }: { l: string }) => (

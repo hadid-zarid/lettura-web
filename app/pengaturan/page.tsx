@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { seo } from '@/lib/seo';
 import { revalidatePath } from 'next/cache';
 import { perbaruiIngatan } from '@/lib/ingat';
 import { redirect } from 'next/navigation';
@@ -9,7 +10,7 @@ import { klienSesi, pemilikMasuk } from '@/lib/sesi';
 import { basis } from '@/lib/supabase';
 import { jalankanBerita, jalankanFpl, jalankanLaga, jalankanPemain } from '@/lib/tugas';
 
-export const metadata: Metadata = { title: 'Pengaturan' };
+export const metadata: Metadata = seo({ judul: 'Pengaturan', uraian: 'Pengaturan pemilik.', jalur: '/pengaturan', indeks: false });
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
