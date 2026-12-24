@@ -21,7 +21,7 @@ test('kesiapan membaca kabar cedera', () => {
   assert.equal(k('u', 0, 'Joined another club', 3, '2027-01-20T19:00:00Z'), 0);
 });
 
-const pemain = (id: number, t: string, pos: number, lain: Partial<Pemain> = {}): Pemain => ({ id, n: `P${id}`, t, pos, harga: 5, hargaAwal: 5, ep: 0, epFpl: 0, xp: [], p10: 0, zonk: 0, main: 0, alasan: [], form: 0, poin: 0, menit: 0, kode: id, milik: 0, status: 'a', peluang: null, kabar: '', xgi90: 0, ...lain });
+const pemain = (id: number, t: string, pos: number, lain: Partial<Pemain> = {}): Pemain => ({ id, n: `P${id}`, t, pos, harga: 5, hargaAwal: 5, ep: 0, epFpl: 0, xp: [], p10: 0, zonk: 0, main: 0, alasan: [], rinci: [], siap: [], akhir: [], luck: 0, xgi6: 0, gi6: 0, kuning: 0, penalti: false, masuk: 0, keluar: 0, ubahHarga: 0, kabarPada: null, form: 0, poin: 0, menit: 0, kode: id, milik: 0, status: 'a', peluang: null, kabar: '', xgi90: 0, ...lain });
 function contoh(): { d: Fpl; r: Riwayat } {
   const semua: Pemain[] = [], tim = ['A', 'B', 'C', 'D'];
   tim.forEach((t, k) => { for (let i = 0; i < 14; i++) semua.push(pemain(k * 20 + i + 1, t, i < 2 ? 1 : i < 6 ? 2 : i < 11 ? 3 : 4)); });
@@ -32,7 +32,7 @@ function contoh(): { d: Fpl; r: Riwayat } {
     r[g] = { final: true, maks: 80, p: Object.fromEntries(semua.filter((p) => ![2, 13, 14].includes(p.id % 20)).map((p) => [p.id, [90, 1, p.pos === 1 ? 0 : p.t === 'A' ? 0.3 : p.t === 'B' ? 0.03 : 0.1, 0.05, 0, 0, 0, 0, 12, 0, 5, 0, 1, 2] as Catatan])) };
   }
   laga.push({ gw: 9, h: 'A', a: 'B', sh: null, sa: null, ko: null, usai: false, fh: 2, fa: 4 });
-  return { d: { gw: 9, deadline: null, gwTerakhir: 8, tim: { A: 'A', B: 'B', C: 'C', D: 'D' }, kode: {}, pemain: semua, laga }, r };
+  return { d: { gw: 9, deadline: null, gwTerakhir: 8, tim: { A: 'A', B: 'B', C: 'C', D: 'D' }, kode: {}, golTim: {}, golLalu: {}, prediksi: [], studi: null, rata: {}, manajer: 0, chip: [], pemain: semua, laga }, r };
 }
 
 test('tim kuat diharapkan mencetak lebih banyak gol, dan pekan libur bernilai nol', () => {

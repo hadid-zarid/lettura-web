@@ -1,11 +1,15 @@
 /** Menguji proyeksi pada pekan yang sudah lewat, hanya dengan data sebelum pekan itu. Jalankan: npm run ketepatan */
 import { ringkas } from '../lib/fpl.ts';
+import { ambilPasar } from '../lib/pasar.ts';
 import { ATUR, proyeksikan, ringkasPekan, urutLettura, type Atur, type Riwayat } from '../lib/proyeksi.ts';
 
 const API = 'https://fantasy.premierleague.com/api', ambil = async (j: string) => (await fetch(API + j, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Lettura/1.0)' } })).json();
 const [b, f] = await Promise.all([ambil('/bootstrap-static/'), ambil('/fixtures/')]), d = ringkas(b, f);
 const selesai: number[] = b.events.filter((e: { finished: boolean }) => e.finished).map((e: { id: number }) => e.id), r: Riwayat = {};
 await Promise.all(selesai.map(async (g) => { r[g] = ringkasPekan(await ambil(`/event/${g}/live/`), true); }));
+
+d.pasar = await ambilPasar(d.laga);
+console.log(Object.keys(d.pasar).length, 'laga punya odds');
 
 export function nilai(pekan: number[], atur: Atur = ATUR, ulang = 1200) {
   const cara = ['Lettura', 'Rata-rata 4 GW', 'Rata-rata musim'], e2 = [0, 0, 0], e1 = [0, 0, 0], kapten = [0, 0, 0], sebelas = [0, 0, 0], urut = [0, 0, 0];
@@ -35,7 +39,7 @@ function korelasi(a: number[], b: number[]) { const m = (x: number[]) => x.reduc
 const akhir = selesai.at(-1)!, uji = selesai.filter((g) => g > 5), tala = uji.filter((g) => g <= Math.min(10, akhir - 3)), periksa = uji.filter((g) => !tala.includes(g));
 if (process.argv[2] === 'tala') {
   // Penyetelan hanya memakai pekan awal, supaya pekan akhir tetap jadi ujian yang jujur.
-  const coba: Partial<Atur>[] = [{}, { bobotXg: 0.5 }, { bobotXg: 0.85 }, { remTim: 2 }, { remTim: 7 }, { paruhTim: 6 }, { paruhPemain: 7 }, { remPemain: 3 }, { remPemain: 10 }, { bobotGol: 0 }, { bobotGol: 0.3 }, { paruhMenit: 1.5 }, { paruhMenit: 5 }, { remMenit: 0.3 }, { remMenit: 1.2 }];
+  const coba: Partial<Atur>[] = [{}, { bobotPasar: 0, pasarLangsung: 0 }, { bobotPasar: 0 }, { pasarLangsung: 0 }, { bobotPasar: 0.6 }, { pasarLangsung: 0.7 }, { bobotXg: 0.5 }, { bobotXg: 0.85 }, { remTim: 2 }, { remTim: 7 }, { paruhTim: 6 }, { paruhPemain: 7 }, { remPemain: 3 }, { remPemain: 10 }, { bobotGol: 0 }, { bobotGol: 0.3 }, { paruhMenit: 1.5 }, { paruhMenit: 5 }, { remMenit: 0.3 }, { remMenit: 1.2 }];
   for (const c of coba) { const h = nilai(tala, { ...ATUR, ...c }, 800); console.log(JSON.stringify(c).padEnd(22), 'rmse', h.cara[0].rmse.toFixed(4), 'mae', h.cara[0].mae.toFixed(3), 'urutan', h.cara[0].urutan.toFixed(3), 'brier', h.brier.toFixed(5), 'bias', h.bias.toFixed(3)); }
 } else for (const [nama, pk] of [['setelan', tala], ['ujian', periksa]] as const) {
   const h = nilai(pk, ATUR, 3000);

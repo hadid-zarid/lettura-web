@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import type { Berita } from './baca';
 import type { Fpl } from './fpl';
+import type { Teratas } from './teratas';
 import { ingat } from './ingat';
 import { KOSONG, type DataLaga } from './laga';
 import type { PemainLiga } from './pemain';
@@ -50,6 +51,12 @@ export const ambilFplTersimpan = cache(() => ingat('fpl', async (): Promise<{ is
   const { data, error } = await basis().from('simpanan').select('isi, diperbarui').eq('kunci', 'fpl').maybeSingle();
   if (error) throw new Error(error.message);
   return data as { isi: Fpl; diperbarui: string } | null;
+}));
+
+export const ambilTeratasTersimpan = cache(() => ingat('teratas', async (): Promise<Teratas | null> => {
+  const { data, error } = await basis().from('simpanan').select('isi').eq('kunci', 'teratas').maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as { isi: Teratas } | null)?.isi ?? null;
 }));
 
 export const ambilLagaTersimpan = cache(() => ingat('laga', async (): Promise<DataLaga> => {

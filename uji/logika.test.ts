@@ -55,7 +55,7 @@ test('jadwal pengambilan FPL', () => {
   assert.equal(perluSegar(jam(-0.5), jam(20), kini), false);
 });
 
-const p = (id: number, pos: number, ep: number): Pemain => ({ id, hargaAwal: 5, epFpl: 0, xp: [], p10: 0, zonk: 0, main: 0, alasan: [], kode: id, pos, ep, n: `p${id}`, t: 'A', harga: 5, form: 0, poin: 0, menit: 0, milik: 0, status: 'a', peluang: null, kabar: '', xgi90: 0 });
+const p = (id: number, pos: number, ep: number): Pemain => ({ id, hargaAwal: 5, epFpl: 0, xp: [], p10: 0, zonk: 0, main: 0, alasan: [], rinci: [], siap: [], akhir: [], luck: 0, xgi6: 0, gi6: 0, kuning: 0, penalti: false, masuk: 0, keluar: 0, ubahHarga: 0, kabarPada: null, kode: id, pos, ep, n: `p${id}`, t: 'A', harga: 5, form: 0, poin: 0, menit: 0, milik: 0, status: 'a', peluang: null, kabar: '', xgi90: 0 });
 test('XI terbaik mematuhi formasi', () => {
   const s = [p(1, 1, 4), p(2, 1, 3), p(3, 2, 1), p(4, 2, 1), p(5, 2, 1), p(6, 2, 0), p(7, 2, 0), p(8, 3, 9), p(9, 3, 8), p(10, 3, 7), p(11, 3, 6), p(12, 3, 5), p(13, 4, 9), p(14, 4, 8), p(15, 4, 2)];
   const h = xiTerbaik(s);
@@ -66,7 +66,7 @@ test('XI terbaik mematuhi formasi', () => {
 
 test('klasemen dan jadwal termudah', () => {
   const l = { gw: 1, ko: null, fh: 2, fa: 4 };
-  const d: Fpl = { gw: 2, deadline: null, gwTerakhir: 1, tim: { A: 'A', B: 'B', C: 'C' }, kode: {}, pemain: [], laga: [{ ...l, h: 'A', a: 'B', sh: 2, sa: 0, usai: true }, { ...l, gw: 2, h: 'B', a: 'A', sh: null, sa: null, usai: false }] };
+  const d: Fpl = { gw: 2, deadline: null, gwTerakhir: 1, tim: { A: 'A', B: 'B', C: 'C' }, kode: {}, golTim: {}, golLalu: {}, prediksi: [], studi: null, rata: {}, manajer: 0, chip: [], pemain: [], laga: [{ ...l, h: 'A', a: 'B', sh: 2, sa: 0, usai: true }, { ...l, gw: 2, h: 'B', a: 'A', sh: null, sa: null, usai: false }] };
   assert.deepEqual(klasemen(d).map((x) => [x.t, x.poin]), [['A', 3], ['C', 0], ['B', 0]]);
   assert.deepEqual(jadwalTermudah(d).map((x) => x.t), ['B', 'A', 'C']);
 });

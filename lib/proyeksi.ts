@@ -10,9 +10,11 @@ export type Catatan = [number, number, number, number, number, number, number, n
 export type Pekan = { final: boolean; maks: number; p: Record<string, Catatan> };
 export type Riwayat = Record<string, Pekan>;
 export type Alasan = { lawan: string; kandang: boolean; gol: number; pg: number; pa: number; pcs: number; pdc: number };
-export type Proyeksi = { xp: number[]; p10: number; zonk: number; main: number; alasan: Alasan[] };
+/** Poin rata-rata GW berikutnya menurut sumbernya. Jumlahnya sama dengan poin harapan. */
+export const SUMBER_POIN = ['Menit main', 'Gol', 'Assist', 'Clean sheet', 'Kebobolan', 'Penyelamatan', 'Kontribusi bertahan', 'Kartu kuning', 'Bonus'] as const;
+export type Proyeksi = { xp: number[]; p10: number; zonk: number; main: number; alasan: Alasan[]; rinci: number[]; siap: number[] };
 
-export const ATUR = { paruhTim: 12, remTim: 3, bobotXg: 0.7, paruhPemain: 14, remPemain: 8, bobotGol: 0.1, paruhMenit: 3, remMenit: 0.6, sebarBps: 8 };
+export const ATUR = { paruhTim: 12, remTim: 3, bobotXg: 0.7, bobotPasar: 0.4, pasarLangsung: 0.5, paruhPemain: 14, remPemain: 8, bobotGol: 0.1, paruhMenit: 3, remMenit: 0.6, sebarBps: 8 };
 export type Atur = typeof ATUR;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -46,7 +48,9 @@ export function kekuatanTim(d: Fpl, r: Riwayat, sebelum: number, A: Atur = ATUR)
   const skala = totX ? totG / totX : 1;
   const data = laga.map((l) => {
     const s = (t: string, gol: number) => A.bobotXg * skala * ((xg.get(`${l.gw}${t}`) ?? 0) / jumlah.get(`${l.gw}${t}`)!) + (1 - A.bobotXg) * gol;
-    return { h: l.h, a: l.a, sh: s(l.h, l.sh!), sa: s(l.a, l.sa!), w: 0.5 ** ((sebelum - 1 - l.gw!) / A.paruhTim) };
+    // Odds penutupan laga lama ikut dihitung: enam belas laga terlalu sedikit untuk mengenal tim hanya dari xG.
+    const m = d.pasar?.[l.h + l.a], c = (x: number, i: number) => (m ? (1 - A.bobotPasar) * x + A.bobotPasar * m[i] : x);
+    return { h: l.h, a: l.a, sh: c(s(l.h, l.sh!), 0), sa: c(s(l.a, l.sa!), 1), w: 0.5 ** ((sebelum - 1 - l.gw!) / A.paruhTim) };
   });
   const W = data.reduce((s, x) => s + x.w, 0), rem = 60;
   const kandang = (data.reduce((s, x) => s + x.w * x.sh, 0) + rem * 1.5) / (W + rem), tandang = (data.reduce((s, x) => s + x.w * x.sa, 0) + rem * 1.25) / (W + rem);
@@ -65,6 +69,12 @@ export function kekuatanTim(d: Fpl, r: Riwayat, sebelum: number, A: Atur = ATUR)
   return { serang, bertahan, kandang, tandang };
 }
 export const golHarapan = (k: Kekuatan, h: string, a: string): [number, number] => [jepit(k.kandang * k.serang[h] * k.bertahan[a], 0.3, 4), jepit(k.tandang * k.serang[a] * k.bertahan[h], 0.25, 4)];
+
+/** Perkiraan gol satu laga: hitungan Lettura digabung dengan odds bila sudah ada. */
+export function golLaga(k: Kekuatan, d: Pick<Fpl, 'pasar'>, h: string, a: string, A: Atur = ATUR): [number, number] {
+  const g = golHarapan(k, h, a), m = d.pasar?.[h + a], w = A.pasarLangsung;
+  return m ? [g[0] ** (1 - w) * m[0] ** w, g[1] ** (1 - w) * m[1] ** w] : g;
+}
 
 type Bakat = { p: Pemain; xg: number; xa: number; sv: number; kk: number; dc: number; bps: number; mulai: number; masuk: number; lama: number };
 
@@ -149,7 +159,7 @@ function susun(b: Bakat[], siap: (p: Pemain) => number): Peserta[] {
   return out;
 }
 
-type Tumpuk = { poin: Float32Array; g: number; a: number; cs: number; dc: number; main: number };
+type Tumpuk = { poin: Float32Array; g: number; a: number; cs: number; dc: number; main: number; r: Float64Array };
 
 function mainkan(kd: Peserta[], td: Peserta[], lam: [number, number], N: number, R: () => number, hasil: Map<number, Tumpuk>, A: Atur, rataGol: number) {
   const normal = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(6.283185307 * R());
@@ -193,11 +203,13 @@ function mainkan(kd: Peserta[], td: Peserta[], lam: [number, number], N: number,
         let bobol = 0;
         for (const t of lawan) if (t >= x.dari[i] && t < x.ke[i]) bobol++;
         const cs = m >= 60 && !bobol;
-        let poin = (m >= 60 ? 2 : 1) + x.g[i] * GOL[pos] + x.a[i] * 3 + (cs ? CS[pos] : 0);
-        if (pos <= 2) poin -= Math.floor(bobol / 2);
-        if (pos === 1) poin += Math.floor(poisson(y.sv * bagian * (0.4 + 0.6 * tekan)) / 3);
-        else { const mu = y.dc * bagian; if (mu + Math.sqrt(mu * (1 + mu / 9)) * normal() >= (pos === 2 ? 9.5 : 11.5)) { poin += 2; h.dc++; } }
-        if (R() < y.kk * bagian) poin--;
+        const tambah = (k: number, v: number) => { if (v) { poin += v; h.r[k] += v; } };
+        let poin = 0;
+        tambah(0, m >= 60 ? 2 : 1); tambah(1, x.g[i] * GOL[pos]); tambah(2, x.a[i] * 3); tambah(3, cs ? CS[pos] : 0);
+        if (pos <= 2) tambah(4, -Math.floor(bobol / 2));
+        if (pos === 1) tambah(5, Math.floor(poisson(y.sv * bagian * (0.4 + 0.6 * tekan)) / 3));
+        else { const mu = y.dc * bagian; if (mu + Math.sqrt(mu * (1 + mu / 9)) * normal() >= (pos === 2 ? 9.5 : 11.5)) { tambah(6, 2); h.dc++; } }
+        if (R() < y.kk * bagian) tambah(7, -1);
         h.poin[n] += poin; h.main++;
         if (x.g[i]) h.g++; if (x.a[i]) h.a++; if (cs) h.cs++;
         const bps = y.bps * bagian + BPS_GOL[pos] * x.g[i] + 9 * x.a[i] + (pos <= 2 ? (cs ? 12 : 0) - 4 * bobol : 0) + A.sebarBps * Math.sqrt(bagian) * normal();
@@ -206,21 +218,21 @@ function mainkan(kd: Peserta[], td: Peserta[], lam: [number, number], N: number,
         else if (bps > puncak[2][0]) puncak[2] = [bps, h, n];
       }
     }
-    puncak.forEach((b, i) => { if (b[0] > -99) b[1].poin[n] += 3 - i; });
+    puncak.forEach((b, i) => { if (b[0] > -99) { b[1].poin[n] += 3 - i; b[1].r[8] += 3 - i; } });
   }
 }
 
 /** Proyeksi mulai GW `dari` sebanyak `n` pekan, hanya dari data sebelum GW itu. */
 export function proyeksikan(d: Fpl, r: Riwayat, dari: number, n = 6, opsi: { atur?: Atur; ulang?: number; kini?: number; abaikanKabar?: boolean } = {}): Map<number, Proyeksi> {
   const A = opsi.atur ?? ATUR, K = kekuatanTim(d, r, dari, A), B = bakatPemain(d, r, dari, A), out = new Map<number, Proyeksi>();
-  for (const p of d.pemain) out.set(p.id, { xp: [], p10: 0, zonk: 100, main: 0, alasan: [] });
+  for (const p of d.pemain) out.set(p.id, { xp: [], p10: 0, zonk: 100, main: 0, alasan: [], rinci: SUMBER_POIN.map(() => 0), siap: [] });
   const bulat = (x: number, y = 100) => Math.round(x * y) / y;
   for (let i = 0; i < n; i++) {
     const gw = dari + i, N = Math.round((opsi.ulang ?? 6000) / (i ? 4 : 1)), R = acakan(gw * 7919 + 17), laga = d.laga.filter((l) => l.gw === gw);
     if (gw > 38) break;
-    const jumlah = new Map<number, Tumpuk>(d.pemain.map((p) => [p.id, { poin: new Float32Array(N), g: 0, a: 0, cs: 0, dc: 0, main: 0 }]));
+    const jumlah = new Map<number, Tumpuk>(d.pemain.map((p) => [p.id, { poin: new Float32Array(N), g: 0, a: 0, cs: 0, dc: 0, main: 0, r: new Float64Array(SUMBER_POIN.length) }]));
     for (const l of laga) {
-      const lam = golHarapan(K, l.h, l.a), siap = (p: Pemain) => (opsi.abaikanKabar ? 1 : kesiapan(p, i, l.ko, opsi.kini));
+      const lam = golLaga(K, d, l.h, l.a, A), siap = (p: Pemain) => (opsi.abaikanKabar ? 1 : kesiapan(p, i, l.ko, opsi.kini));
       const s = (t: string) => susun([...B.values()].filter((x) => x.p.t === t), siap), kd = s(l.h), td = s(l.a);
       const sebelum = i === 0 ? new Map([...kd, ...td].map((x) => { const h = jumlah.get(x.p.id)!; return [x.p.id, [h.g, h.a, h.cs, h.dc]]; })) : null;
       mainkan(kd, td, lam, N, R, jumlah, A, (K.kandang + K.tandang) / 2);
@@ -235,7 +247,8 @@ export function proyeksikan(d: Fpl, r: Riwayat, dari: number, n = 6, opsi: { atu
       let j = 0, t = 0, z = 0;
       for (const x of h) { j += x; if (x >= 10) t++; if (x <= 3) z++; }
       o.xp.push(bulat(j / N));
-      if (i === 0) { o.p10 = bulat((100 * t) / N, 10); o.zonk = Math.round((100 * z) / N); }
+      if (i < 3) { const l = laga.find((l) => l.h === p.t || l.a === p.t); o.siap.push(l ? Math.round(100 * (opsi.abaikanKabar ? 1 : kesiapan(p, i, l.ko, opsi.kini))) : -1); }
+      if (i === 0) { o.p10 = bulat((100 * t) / N, 10); o.zonk = Math.round((100 * z) / N); o.rinci = [...jumlah.get(p.id)!.r].map((x) => bulat(x / N)); }
     }
   }
   return out;

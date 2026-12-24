@@ -12,6 +12,7 @@ import type { Riwayat } from './proyeksi';
 import { SUMBER } from './sumber';
 import { membantah, susunRadar } from './radar';
 import { basis } from './supabase';
+import { ambilTeratas } from './teratas';
 
 const pesan = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 200);
 function cek(r: { error: { message: string } | null }) { if (r.error) throw new Error(r.error.message); }
@@ -67,17 +68,30 @@ export const jalankanBerita = () => catat('berita', async () => {
   return { catatan: `${berhasil.length} dari ${SUMBER.length} sumber, ${semua.length} berita, ${tambahan} berita rumor pemain` };
 });
 
-export async function jalankanFpl(paksa = false): Promise<{ catatan: string }> {
-  const db = basis(), r = await db.from('simpanan').select('diperbarui, deadline:isi->>deadline').eq('kunci', 'fpl').maybeSingle();
+/** Skuad 1.000 manajer teratas cukup diambil lagi kalau ada GW baru, atau GW-nya tadi belum selesai. */
+async function perbaruiTeratas(isi: Fpl): Promise<string> {
+  const db = basis(), r = await db.from('simpanan').select('gw:isi->gw, usai:isi->usai').eq('kunci', 'teratas').maybeSingle();
   cek(r);
-  const lama = r.data as { diperbarui: string; deadline: string | null } | null;
-  if (!paksa && lama && !perluSegar(lama.diperbarui, lama.deadline)) return { catatan: 'dilewati, data masih baru' };
+  const lama = r.data as { gw: number; usai: boolean } | null;
+  if (!isi.gwTerakhir || (lama?.usai && lama.gw === isi.gwTerakhir)) return '';
+  const t = await ambilTeratas(isi, 25000);
+  cek(await db.from('simpanan').upsert({ kunci: 'teratas', isi: t, diperbarui: new Date().toISOString() }));
+  return `, ${t.n} manajer teratas`;
+}
+
+export async function jalankanFpl(paksa = false): Promise<{ catatan: string }> {
+  const db = basis(), r = await db.from('simpanan').select('diperbarui, deadline:isi->>deadline, ada:isi->>manajer').eq('kunci', 'fpl').maybeSingle();
+  cek(r);
+  const lama = r.data as { diperbarui: string; deadline: string | null; ada: string | null } | null;
+  // `ada` kosong berarti datanya masih bentuk lama, sebelum fitur Lab dikembalikan.
+  if (!paksa && lama?.ada && !perluSegar(lama.diperbarui, lama.deadline)) return { catatan: 'dilewati, data masih baru' };
   return catat('fpl', async () => {
-    const rw = await db.from('simpanan').select('isi').eq('kunci', 'riwayat').maybeSingle();
-    cek(rw);
-    const { isi, riwayat } = await ambilFpl((rw.data as { isi: Riwayat } | null)?.isi), diperbarui = new Date().toISOString();
+    const [rw, ps] = await Promise.all([db.from('simpanan').select('isi').eq('kunci', 'riwayat').maybeSingle(), db.from('simpanan').select('pasar:isi->pasar').eq('kunci', 'fpl').maybeSingle()]);
+    cek(rw); cek(ps);
+    const { isi, riwayat } = await ambilFpl((rw.data as { isi: Riwayat } | null)?.isi, (ps.data as { pasar: Fpl['pasar'] | null } | null)?.pasar ?? {}), diperbarui = new Date().toISOString();
     cek(await db.from('simpanan').upsert([{ kunci: 'riwayat', isi: riwayat, diperbarui }, { kunci: 'fpl', isi, diperbarui }]));
-    return { catatan: `${isi.pemain.length} pemain, proyeksi GW${isi.gw ?? '-'} dari ${Object.keys(riwayat).length} pekan` };
+    const atas = await perbaruiTeratas(isi).catch((e) => { console.error('teratas', e); return ', 1.000 teratas gagal diambil'; });
+    return { catatan: `${isi.pemain.length} pemain, proyeksi GW${isi.gw ?? '-'} dari ${Object.keys(riwayat).length} pekan, ${Object.keys(isi.pasar ?? {}).length} laga dengan odds${atas}` };
   });
 }
 
